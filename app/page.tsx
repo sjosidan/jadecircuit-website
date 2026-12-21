@@ -51,6 +51,7 @@ type Project = {
   frameAspect?: string;
   tags?: { label: string; icon: string }[];
   link?: string;
+  release?: { version: string; en: string; zh: string };
   en: ProjectCopy;
   zh: ProjectCopy;
 };
@@ -219,6 +220,7 @@ const PROJECTS: Project[] = [
   },
   {
     name: "NordicKeys",
+    release: { version: "1.1.0", en: "/nordickeys/", zh: "/nordickeys/zh/" },
     kind: "product",
     platforms: ["hmos"],
     images: ["/projects/nordickeys-1.png", "/projects/nordickeys-2.png", "/projects/nordickeys-3.png"],
@@ -226,11 +228,11 @@ const PROJECTS: Project[] = [
     imgPad: "p-3",
     en: {
       blurb:
-        "A five-language input method editor for the Nordic languages — Swedish, Danish, Norwegian, Finnish and Icelandic — with on-device dictionary suggestions and autocorrect, built natively for HarmonyOS.",
+        "A HarmonyOS keyboard for Swedish, Danish, Norwegian Bokmål, Finnish, Icelandic and English. Get suggestions and autocorrect right on your device.",
     },
     zh: {
       blurb:
-        "支持五种北欧语言的输入法 — 瑞典语、丹麦语、挪威语、芬兰语与冰岛语，提供本地词典联想与自动纠错，基于鸿蒙 原生开发。",
+        "原生鸿蒙输入法，支持瑞典语、丹麦语、挪威语（书面语）、芬兰语、冰岛语和英语。候选词提示和自动更正均在本机完成。",
     },
   },
 ];
@@ -457,6 +459,11 @@ export default function Page() {
                     <h3 className="text-lg font-semibold text-white sm:text-xl">{p.name}</h3>
                   </div>
                   <p className="mt-4 text-sm leading-relaxed text-gray-200">{p[lang].blurb}</p>
+                  {p.release && (
+                    <a href={p.release[lang]} className="mt-4 text-sm font-medium text-jade-300 hover:text-jade-200">
+                      {lang === "zh" ? p.release.version + " 版本更新说明" : "What’s new in " + p.release.version} →
+                    </a>
+                  )}
                   {p.link && (
                     <a
                       href={p.link}

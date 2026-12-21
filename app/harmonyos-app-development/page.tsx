@@ -143,7 +143,7 @@ export default function Page() {
             the same store reviews, tooling quirks and platform changes your project will:
           </p>
           <ul className="mt-6 space-y-3 text-gray-200">
-            <li><strong className="text-white">NordicKeys</strong> — a native HarmonyOS input method (keyboard) for five Nordic languages, with on-device dictionaries.</li>
+            <li><a href="/nordickeys/" className="font-semibold text-jade-300 hover:underline">NordicKeys</a> is a native HarmonyOS keyboard for five Nordic languages and English, with on-device dictionaries.</li>
             <li><strong className="text-white">SwiftRates</strong> — a HarmonyOS currency app backed by a Go API with historical rates and live refresh.</li>
             <li><strong className="text-white">Mongi</strong> — a cross-platform puzzle game shipping on HarmonyOS, iOS and Android from one codebase.</li>
           </ul>
