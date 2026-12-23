@@ -36,7 +36,8 @@ export function SiteFooter() {
           <Image src="/logo-wordmark.png" alt="JadeCircuit" width={824} height={123} className="h-5 w-auto" />
           <span>© {new Date().getFullYear()} JadeCircuit OÜ · Estonia</span>
         </a>
-        <div className="flex items-center gap-5 text-sm text-gray-300">
+        <div className="flex flex-wrap items-center justify-center gap-5 text-sm text-gray-300">
+            <a href="/privacy/" className="hover:text-jade-300">Privacy</a>
           <a href="/harmonyos-app-development/" className="hover:text-jade-300">HarmonyOS</a>
           <a href="https://www.linkedin.com/company/jadecircuit" target="_blank" rel="noreferrer" className="hover:text-jade-300">LinkedIn</a>
           <a href="https://www.youtube.com/@bobjohansson" target="_blank" rel="noreferrer" className="hover:text-jade-300">YouTube</a>

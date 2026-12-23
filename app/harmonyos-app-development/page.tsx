@@ -144,7 +144,7 @@ export default function Page() {
           </p>
           <ul className="mt-6 space-y-3 text-gray-200">
             <li><a href="/nordickeys/" className="font-semibold text-jade-300 hover:underline">NordicKeys</a> is a native HarmonyOS keyboard for five Nordic languages and English, with on-device dictionaries.</li>
-            <li><strong className="text-white">SwiftRates</strong> — a HarmonyOS currency app backed by a Go API with historical rates and live refresh.</li>
+            <li><strong className="text-white"><a className="underline" href="/swiftrates/">SwiftRates</a></strong> — a HarmonyOS currency app with offline conversions, historical charts and fee comparisons.</li>
             <li><a href="https://mongi.app/changelog/" className="font-semibold text-jade-300 hover:underline">Mongi</a> offers daily puzzles in a native HarmonyOS app and a Flutter app for iOS and Android.</li>
           </ul>
           <a href="/#work" className="mt-6 inline-flex items-center gap-1 text-sm font-medium text-jade-300 hover:text-jade-200">

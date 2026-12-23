@@ -204,18 +204,19 @@ const PROJECTS: Project[] = [
   },
   {
     name: "SwiftRates",
+    release: { version: "2.0", en: "/swiftrates/", zh: "/swiftrates/zh/" },
     kind: "product",
     platforms: ["hmos"],
-    images: ["/projects/swiftrates-1.png", "/projects/swiftrates-2.png", "/projects/swiftrates-3.png"],
+    images: ["/swiftrates/en-GB/01-convert.jpg", "/swiftrates/en-GB/02-trends.jpg", "/swiftrates/en-GB/03-compare.jpg", "/swiftrates/en-GB/04-travel.jpg"],
     icon: "/app-icons/swiftrates.png",
     imgPad: "p-3",
     en: {
       blurb:
-        "A currency converter covering 170+ currencies, backed by a Go API with historical rates, geo-aware caching, and live refresh.",
+        "Convert currencies offline with saved rates, explore historical trends and compare up to three exchange offers including fees.",
     },
     zh: {
       blurb:
-        "支持 170+ 币种的汇率换算工具，基于 Go 后端 API，提供历史汇率、地理位置感知缓存与实时刷新。",
+        "使用已保存的汇率离线换算，查看历史走势，并比较最多三份含手续费的换汇报价。",
     },
   },
   {
@@ -448,7 +449,7 @@ export default function Page() {
                     ))}
                   </div>
                 </div>
-                <Carousel images={p.images} alt={p.name} frame={p.frame} frameAspect={p.frameAspect} imgPad={p.imgPad} delay={idx * 600} />
+                <Carousel images={p.name === "SwiftRates" && lang === "zh" ? p.images.map(src => src.replace("en-GB", "zh-CN")) : p.images} alt={p.name} frame={p.frame} frameAspect={p.frameAspect} imgPad={p.imgPad} delay={idx * 600} />
                 <div className="flex flex-1 flex-col p-5 sm:p-6">
                   <div className="flex items-center gap-4">
                     {p.icon && (
@@ -527,7 +528,8 @@ export default function Page() {
             <Image src="/logo-wordmark.png" alt="JadeCircuit" width={824} height={123} className="h-5 w-auto" />
             <span>© {new Date().getFullYear()} {t.footerCopy}</span>
           </div>
-          <div className="flex items-center gap-5 text-sm text-gray-300">
+          <div className="flex flex-wrap items-center justify-center gap-5 text-sm text-gray-300">
+            <a href="/privacy/" className="hover:text-jade-300">{lang === "zh" ? "隐私政策" : "Privacy"}</a>
             <a href="https://www.linkedin.com/company/jadecircuit" target="_blank" rel="noreferrer" className="hover:text-jade-300">{t.linkLinkedIn}</a>
             <a href="https://www.youtube.com/@bobjohansson" target="_blank" rel="noreferrer" className="hover:text-jade-300">{t.linkYouTube}</a>
             <a href="https://space.bilibili.com/3492972752538368" target="_blank" rel="noreferrer" className="hover:text-jade-300">{t.linkBilibili}</a>
