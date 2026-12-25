@@ -98,6 +98,11 @@ export function Release({ lang }: { lang: Language }) {
           ))}
         </div>
         <p className="border-t border-jade-400/30 pt-6 font-medium text-jade-200">{t.update}</p>
+        <a className="mt-4 inline-block text-jade-300 underline underline-offset-4 hover:text-white"
+          href={lang === "zh" ? "/privacy/nordickeys/zh/" : "/privacy/nordickeys/"}
+          hrefLang={lang === "zh" ? "zh-CN" : "en"}>
+          {lang === "zh" ? "NordicKeys 隐私政策" : lang === "sv" ? "Integritetspolicy för NordicKeys (på engelska)" : "NordicKeys privacy policy"}
+        </a>
       </main>
       <SiteFooter />
     </div>
