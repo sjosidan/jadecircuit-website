@@ -1,5 +1,6 @@
 "use client";
 
+import { MongiHero } from "./mongi/hero";
 import Image from "next/image";
 import { screens, screenPath, SwiftPoster } from "./swiftrates/poster";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
@@ -145,23 +146,6 @@ function Carousel({
 }
 
 const PROJECTS: Project[] = [
-  {
-    name: "Mongi",
-    kind: "product",
-    platforms: ["ios", "android", "hmos"],
-    images: ["/projects/mongi-1.png", "/projects/mongi-2.png", "/projects/mongi-3.png"],
-    icon: "/app-icons/mongi.png",
-    imgPad: "p-3",
-    link: "https://mongi.app",
-    en: {
-      blurb:
-        "A daily puzzle game with 18 hand-crafted word, logic and pattern puzzles — a fresh set every day, with streaks and rest days. Cross-platform across iOS, Android and HarmonyOS, fully local-first with no account required.",
-    },
-    zh: {
-      blurb:
-        "每日谜题游戏，包含 18 款手工打造的词汇、逻辑与图形谜题，每天更新一组，支持连续打卡与休息日。跨 iOS、Android、HarmonyOS 平台，完全本地优先，无需注册账号。",
-    },
-  },
   {
     name: "Museum LED Ticker",
     kind: "client",
@@ -433,11 +417,12 @@ export default function Page() {
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-jade-300">{t.workLabel}</p>
           <h2 className="mt-3 text-2xl font-semibold text-white sm:text-3xl">{t.workTitle}</h2>
 
-          <div className="mt-10 grid gap-6 sm:mt-12 sm:gap-8 md:grid-cols-2">
+          <div className="mt-10 sm:mt-12"><MongiHero home zh={lang === "zh"} /></div>
+          <div className="mt-8 grid gap-6 sm:gap-8 md:grid-cols-2 lg:grid-cols-6">
             {PROJECTS.map((p, idx) => (
               <article
                 key={p.name}
-                className="group flex flex-col overflow-hidden rounded-2xl border border-jade-500/10 bg-ink-800/60 transition hover:border-jade-400/40 hover:bg-ink-800/80"
+                className={`group flex flex-col overflow-hidden rounded-2xl border border-jade-500/10 bg-ink-800/60 transition hover:border-jade-400/40 hover:bg-ink-800/80 md:last:col-span-2 md:max-lg:last:mx-auto md:max-lg:last:w-1/2 ${p.kind === "client" ? "lg:col-span-3" : "lg:col-span-2"}`}
               >
                 <div className="flex items-center justify-between border-b border-jade-500/10 bg-ink-900/60 px-4 py-2.5">
                   <KindTag kind={p.kind} lang={lang} />

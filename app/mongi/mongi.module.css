@@ -1,0 +1,72 @@
+.wrap {max-width:1152px;margin:auto;padding:36px 24px 80px}
+.hero {position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1fr;align-items:center;overflow:hidden;border-radius:32px;color:#19223e;background:radial-gradient(ellipse at 8% 30%,#fff2bd,transparent 63%),linear-gradient(115deg,#ffda79 35%,#ff9d70 74%,#f68796)}
+.hero:before {content:"";position:absolute;inset:-40%;z-index:-1;background:linear-gradient(#fff3 1px,transparent 1px),linear-gradient(90deg,#fff3 1px,transparent 1px);background-size:47px 47px;transform:rotate(-13deg);mask-image:linear-gradient(90deg,transparent 35%,black)}
+.copy {padding:54px 0 54px clamp(24px,4.5vw,64px);z-index:1}
+.label,.line,.actions,.download div,.phones button>span,.tablets button>span {display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.label,.platforms {font-size:13px;font-weight:700}
+.label span {letter-spacing:.12em;text-transform:uppercase}
+.label a {border-bottom:1px solid}
+.copy :is(h1,h3) {font-size:clamp(74px,8.6vw,119px);font-weight:800;letter-spacing:-.045em;line-height:1.15;margin:14px 0 10px}
+.hook {font-size:clamp(23px,2.6vw,36px);font-weight:800;letter-spacing:-.04em}
+.intro {font-size:17px;line-height:1.6;margin:12px 0 26px;max-width:420px}
+.actions a,.download div a,.toggle button {font-size:15px;font-weight:700;border-radius:40px;padding:14px 20px}
+.actions a:first-child,.download div a {background:#19223e;color:#fff}
+.actions a+a {padding-inline:4px}
+.actions a:hover,.download div a:hover {text-decoration:underline;text-underline-offset:4px}
+.platforms {margin-top:20px}
+.art {position:relative;width:96%;aspect-ratio:1;justify-self:center}
+.art img,.art span {position:absolute}
+.art img:nth-child(-n+2){width:36%;border:clamp(4px,.55vw,8px) solid #141a2d;border-radius:15% / 7%;box-shadow:0 18px 32px #712b3666}
+.art img:first-child {left:11%;top:9%;transform:rotate(-11deg)}
+.art img:nth-child(2){right:13%;top:7%;transform:rotate(10deg)}
+.art img:nth-child(3){width:51%;left:23%;bottom:1%;filter:drop-shadow(0 10px 12px #561c3444)}
+.art span {color:white;font-size:clamp(30px,4vw,58px);line-height:1}
+.art span:nth-of-type(1){left:0;top:6%}
+.art span:nth-of-type(2){right:1%;bottom:22%}
+.art span:nth-of-type(3){left:10%;bottom:3%;color:#19223e;font-size:30px}
+.wrap h2 {font-size:clamp(30px,3.2vw,46px);font-weight:800;letter-spacing:-.045em;line-height:1.14}
+.film,.gallery,.download {margin-top:76px;scroll-margin-top:90px}
+.film,.phones,.tablets {display:grid;gap:20px}
+.film {grid-template-columns:1.1fr 1fr;align-items:center;gap:5%}
+.film video {width:100%;aspect-ratio:4/3;border-radius:24px;background:#101928}
+.film p {font-size:17px;line-height:1.55;color:#daebe6;margin-top:20px}
+.film strong {color:#8bf2d7;margin-right:6px}
+.film p:nth-of-type(2) strong {color:#ffcf81}
+.film p:last-child strong {color:#d6baff}
+.line,.phones button>span,.tablets button>span {justify-content:space-between}
+.toggle {background:#081c19;border-radius:30px;padding:4px}
+.toggle button {padding:10px 20px}
+.toggle button[aria-pressed=true] {background:#9ff5d7;color:#132a23}
+.phones,.tablets {margin-top:26px;grid-template-columns:repeat(4,1fr)}
+.tablets {grid-template-columns:repeat(2,1fr)}
+.gallery img {border-radius:18px;width:100%}
+.gallery button>span {margin:10px 3px;font-size:15px;font-weight:600}
+.gallery button:hover>span {color:#9ff5d7}
+.viewer {margin:auto;padding:12px;background:#0c211f;color:white;border-radius:20px;max-width:96vw;max-height:96dvh}
+.viewer::backdrop {background:#04120fe8}
+.viewer img {max-height:calc(95dvh - 82px);width:auto;object-fit:contain;margin:auto}
+.viewer .line {gap:6px;flex-wrap:nowrap;margin-bottom:8px}
+.viewer button {width:44px;height:44px;background:#234238;border-radius:50%;font-size:22px}
+.download {background:#a1eed5;color:#132a23;border-radius:28px;text-align:center;padding:52px 16px}
+.download p {margin:12px 0}
+.download div {justify-content:center;margin:24px 0}
+.download>a {text-decoration:underline}
+@media(max-width:840px){
+.hero,.film {grid-template-columns:1fr}
+.art {max-width:420px;margin-top:0}
+.copy {padding:32px 24px 12px}
+.film {gap:28px}
+.phones {grid-template-columns:repeat(2,1fr)}
+.phones,.tablets {gap:12px}
+.wrap {padding:20px 16px 44px}
+.film,.gallery,.download {margin-top:46px}
+}
+@media(max-width:560px){
+.tablets {grid-template-columns:1fr}
+.actions {gap:9px}
+.actions a {font-size:14px}
+.actions a:first-child {padding:12px 14px}
+.gallery button>span {font-size:13px;gap:2px}
+.label {font-size:11px}
+.intro {font-size:16px}
+}
