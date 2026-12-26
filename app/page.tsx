@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { screens, screenPath, SwiftPoster } from "./swiftrates/poster";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
 
 type Platform = "hmos" | "android" | "ios" | "web" | "led";
@@ -47,8 +48,7 @@ type Project = {
   images: string[];
   icon?: string;
   imgPad?: string;
-  frame?: "phone";
-  frameAspect?: string;
+  swiftGallery?: boolean;
   tags?: { label: string; icon: string }[];
   link?: string;
   preview?: { en: string; zh: string };
@@ -60,15 +60,13 @@ type Project = {
 function Carousel({
   images,
   alt,
-  frame,
-  frameAspect,
+  posterLang,
   imgPad,
   delay,
 }: {
   images: string[];
   alt: string;
-  frame?: "phone";
-  frameAspect?: string;
+  posterLang?: Lang;
   imgPad?: string;
   delay: number;
 }) {
@@ -99,16 +97,19 @@ function Carousel({
     touchX.current = null;
   };
 
-  const layers = images.map((src, idx) => (
+  const layers = images.map((src, idx) => posterLang ? (
+    <div key={src} aria-hidden={idx !== i}
+      className={`absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none ${idx === i ? "opacity-100" : "opacity-0"}`}>
+      <SwiftPoster index={idx} lang={posterLang} />
+    </div>
+  ) : (
     <Image
       key={src}
       src={src}
       alt={`${alt} — ${idx + 1}`}
       fill
       sizes="(max-width: 768px) 90vw, 45vw"
-      className={`${
-        frame ? "object-cover" : `object-contain ${imgPad ?? "p-6"}`
-      } transition-opacity duration-700 ${idx === i ? "opacity-100" : "opacity-0"}`}
+      className={`object-contain ${imgPad ?? "p-6"} transition-opacity duration-700 ${idx === i ? "opacity-100" : "opacity-0"}`}
     />
   ));
 
@@ -118,15 +119,8 @@ function Carousel({
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
-      {frame ? (
-        <div
-          className="relative h-[94%] rounded-[1.6rem] bg-black p-[3px] shadow-2xl shadow-black/60 ring-1 ring-white/15"
-          style={{ aspectRatio: frameAspect ?? "9 / 19.5" }}
-        >
-          <div className="relative h-full w-full overflow-hidden rounded-[1.4rem] bg-black">
-            {layers}
-          </div>
-        </div>
+      {posterLang ? (
+        <div className="relative aspect-[9/16] h-[91%] -translate-y-2">{layers}</div>
       ) : (
         layers
       )}
@@ -216,12 +210,12 @@ const PROJECTS: Project[] = [
   },
   {
     name: "SwiftRates",
-    release: { version: "2.0", en: "/swiftrates/", zh: "/swiftrates/zh/" },
+    preview: { en: "/swiftrates/", zh: "/swiftrates/zh/" },
     kind: "product",
     platforms: ["hmos"],
-    images: ["/swiftrates/en-GB/01-convert.jpg", "/swiftrates/en-GB/02-trends.jpg", "/swiftrates/en-GB/03-compare.jpg", "/swiftrates/en-GB/04-travel.jpg"],
+    images: screens.map((_, i) => screenPath("en", i)),
     icon: "/app-icons/swiftrates.png",
-    imgPad: "p-3",
+    swiftGallery: true,
     en: {
       blurb:
         "Convert currencies offline with saved rates, explore historical trends and compare up to three exchange offers including fees.",
@@ -461,7 +455,8 @@ export default function Page() {
                     ))}
                   </div>
                 </div>
-                <Carousel images={p.name === "SwiftRates" && lang === "zh" ? p.images.map(src => src.replace("en-GB", "zh-CN")) : p.images} alt={p.name} frame={p.frame} frameAspect={p.frameAspect} imgPad={p.imgPad} delay={idx * 600} />
+                <Carousel images={p.images} alt={p.name} posterLang={p.swiftGallery ? lang : undefined}
+                  imgPad={p.imgPad} delay={idx * 600} />
                 <div className="flex flex-1 flex-col p-5 sm:p-6">
                   <div className="flex items-center gap-4">
                     {p.icon && (
@@ -474,7 +469,7 @@ export default function Page() {
                   <p className="mt-4 text-sm leading-relaxed text-gray-200">{p[lang].blurb}</p>
                   {p.preview && (
                     <a href={p.preview[lang]} className="mt-4 text-sm font-medium text-jade-300 hover:text-jade-200">
-                      {lang === "zh" ? "预览应用与视频" : "Explore Sobre and watch the film"} →
+                      {p.swiftGallery ? (lang === "zh" ? "探索 SwiftRates" : "Explore SwiftRates") : (lang === "zh" ? "预览应用与视频" : "Explore Sobre and watch the film")} →
                     </a>
                   )}
                   {p.release && (

@@ -1,0 +1,39 @@
+.poster {
+  container-type: inline-size;
+  position: relative;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 7% / 4%;
+  background: #063b3d url("/swiftrates/journey.webp") no-repeat;
+  background-size: 400% 100%;
+  text-align: center;
+  color: #fff4df;
+}
+
+.mark {
+  width: 11%;
+  height: auto;
+  margin: 5.5% auto 0;
+  border-radius: 28%;
+}
+
+.label {
+  display: block;
+  margin-top: 2.4%;
+  font-size: 4.3cqw;
+  line-height: 1.3;
+  color: #ffce98;
+}
+
+.headline {
+  display: block;
+  margin-top: 1%;
+  font: 8.1cqw/1.15 Georgia, "Times New Roman", serif;
+  letter-spacing: -0.025em;
+}
+
+.phone {
+  width: 65%;
+  margin: 5.2% auto 0;
+}
