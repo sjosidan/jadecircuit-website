@@ -52,7 +52,7 @@ type Project = {
   tags?: { label: string; icon: string }[];
   link?: string;
   preview?: { en: string; zh: string };
-  release?: { version: string; en: string; zh: string };
+  zhImages?: string[];
   en: ProjectCopy;
   zh: ProjectCopy;
 };
@@ -227,10 +227,11 @@ const PROJECTS: Project[] = [
   },
   {
     name: "NordicKeys",
-    release: { version: "1.1.0", en: "/nordickeys/", zh: "/nordickeys/zh/" },
+    preview: { en: "/nordickeys/", zh: "/nordickeys/zh/" },
     kind: "product",
     platforms: ["hmos"],
-    images: ["/projects/nordickeys-1.png", "/projects/nordickeys-2.png", "/projects/nordickeys-3.png"],
+    images: ["01-swedish", "02-accents", "04-dictionary", "07-private"].map(name => `/nordickeys/phone/en/${name}.jpg`),
+    zhImages: ["01-swedish", "02-accents", "04-dictionary", "07-private"].map(name => `/nordickeys/phone/zh/${name}.jpg`),
     icon: "/app-icons/nordickeys.png",
     imgPad: "p-3",
     en: {
@@ -455,7 +456,7 @@ export default function Page() {
                     ))}
                   </div>
                 </div>
-                <Carousel images={p.images} alt={p.name} posterLang={p.swiftGallery ? lang : undefined}
+                <Carousel images={lang === "zh" && p.zhImages ? p.zhImages : p.images} alt={p.name} posterLang={p.swiftGallery ? lang : undefined}
                   imgPad={p.imgPad} delay={idx * 600} />
                 <div className="flex flex-1 flex-col p-5 sm:p-6">
                   <div className="flex items-center gap-4">
@@ -469,12 +470,7 @@ export default function Page() {
                   <p className="mt-4 text-sm leading-relaxed text-gray-200">{p[lang].blurb}</p>
                   {p.preview && (
                     <a href={p.preview[lang]} className="mt-4 text-sm font-medium text-jade-300 hover:text-jade-200">
-                      {p.swiftGallery ? (lang === "zh" ? "探索 SwiftRates" : "Explore SwiftRates") : (lang === "zh" ? "预览应用与视频" : "Explore Sobre and watch the film")} →
-                    </a>
-                  )}
-                  {p.release && (
-                    <a href={p.release[lang]} className="mt-4 text-sm font-medium text-jade-300 hover:text-jade-200">
-                      {lang === "zh" ? p.release.version + " 版本更新说明" : "What’s new in " + p.release.version} →
+                      {p.swiftGallery ? (lang === "zh" ? "探索 SwiftRates" : "Explore SwiftRates") : (lang === "zh" ? "预览应用与视频" : `Explore ${p.name} and watch the film`)} →
                     </a>
                   )}
                   {p.link && (

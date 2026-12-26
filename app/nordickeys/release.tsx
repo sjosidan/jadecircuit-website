@@ -1,3 +1,4 @@
+import { Tour } from "./tour";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { SiteHeader, SiteFooter } from "../_components/site-chrome";
@@ -8,7 +9,7 @@ type Language = keyof typeof paths;
 const copy = {
   en: {
     language: "English",
-    title: "What’s new in NordicKeys 1.1.0",
+    title: "NordicKeys for HarmonyOS",
     intro: "Swedish autocorrect uses context to restore å, ä and ö and catches more slips on nearby keys. Tap undo in the suggestion bar to keep your spelling.",
     labels: ["You type", "With autocorrect"],
     tips: [
@@ -17,11 +18,10 @@ const copy = {
       ["Editing gestures", "Hold the spacebar and slide to move the cursor. Swipe left on backspace to delete a word."],
       ["Keyboard options", "Adjust keyboard height and key spacing, add a number row or get English suggestions while typing in Swedish."],
     ],
-    update: "Search for NordicKeys in Huawei AppGallery. When version 1.1.0 is available on your device, tap Update.",
   },
   sv: {
     language: "Svenska",
-    title: "Nytt i NordicKeys 1.1.0",
+    title: "NordicKeys för HarmonyOS",
     intro: "Autokorrigeringen använder sammanhanget för att sätta in å, ä och ö och fångar fler felslag när du råkar trycka på tangenten bredvid. Tryck på ångra i förslagsraden för att behålla din stavning.",
     labels: ["Du skriver", "Efter autokorrigering"],
     tips: [
@@ -30,11 +30,10 @@ const copy = {
       ["Redigera med gester", "Håll ned mellanslagstangenten och dra för att flytta markören. Svep åt vänster på backstegstangenten för att radera ett ord."],
       ["Anpassa tangentbordet", "Ändra höjden och avståndet mellan tangenterna, lägg till en sifferrad eller få engelska ordförslag när du skriver på svenska."],
     ],
-    update: "Sök efter NordicKeys i Huawei AppGallery. Tryck på Uppdatera när version 1.1.0 är tillgänglig på din enhet.",
   },
   zh: {
     language: "简体中文",
-    title: "NordicKeys 1.1.0 更新说明",
+    title: "NordicKeys 鸿蒙键盘",
     intro: "瑞典语自动更正可根据上下文补全 å、ä、ö，也能更准确地纠正误触相邻按键造成的拼写错误。轻点候选栏中的撤销选项即可保留原来的拼写。",
     labels: ["输入内容", "自动更正后"],
     tips: [
@@ -43,7 +42,6 @@ const copy = {
       ["手势编辑", "长按空格键并滑动即可移动光标。在退格键上向左滑动即可删除一个单词。"],
       ["自定义键盘", "可调节键盘高度和按键间距，添加数字行，也可在输入瑞典语时获取英语候选词。"],
     ],
-    update: "在华为应用市场搜索 NordicKeys。待你的设备可获取 1.1.0 版本时，点击“更新”即可。",
   },
 };
 
@@ -62,7 +60,7 @@ export function Release({ lang }: { lang: Language }) {
   return (
     <div className="circuit-bg min-h-screen">
       <SiteHeader />
-      <main lang={lang} className="mx-auto max-w-4xl px-5 py-10 sm:px-8 sm:py-16">
+      <main lang={lang} className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-16">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3 font-medium">
             <Image src="/app-icons/nordickeys.png" alt="" width={52} height={52} className="rounded-xl" />
@@ -77,8 +75,15 @@ export function Release({ lang }: { lang: Language }) {
             ))}
           </nav>
         </div>
-        <h1 className="mt-10 text-3xl font-semibold tracking-tight text-white sm:text-5xl">{t.title}</h1>
-        <p className="mt-5 text-lg leading-relaxed text-gray-200">{t.intro}</p>
+        <Tour lang={lang}>
+          <h1 className="font-serif text-5xl tracking-tight text-white sm:text-7xl">NordicKeys</h1>
+          <p className="mt-5 text-xl leading-relaxed text-jade-200">
+            {lang === "zh" ? "瑞典语、丹麦语、挪威语（书面语）、芬兰语、冰岛语和英语，滑动空格键即可切换。" :
+              lang === "sv" ? "Svep på mellanslagstangenten för att växla mellan svenska, danska, norskt bokmål, finska, isländska och engelska." :
+              "Swipe the spacebar to switch between Swedish, Danish, Norwegian Bokmål, Finnish, Icelandic and English."}
+          </p>
+          <p className="mt-4 leading-relaxed text-gray-200">{t.intro}</p>
+        </Tour>
         <dl className="mt-8 grid gap-px overflow-hidden rounded-2xl border border-jade-400/20 bg-jade-400/20 sm:grid-cols-2">
           {t.labels.map((label, i) => (
             <div key={label} className="bg-ink-900 p-5 sm:p-7">
@@ -97,7 +102,6 @@ export function Release({ lang }: { lang: Language }) {
             </section>
           ))}
         </div>
-        <p className="border-t border-jade-400/30 pt-6 font-medium text-jade-200">{t.update}</p>
         <a className="mt-4 inline-block text-jade-300 underline underline-offset-4 hover:text-white"
           href={lang === "zh" ? "/privacy/nordickeys/zh/" : "/privacy/nordickeys/"}
           hrefLang={lang === "zh" ? "zh-CN" : "en"}>
