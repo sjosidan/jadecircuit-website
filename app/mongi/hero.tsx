@@ -14,7 +14,7 @@ export function MongiHero({zh, home=false}:{zh:boolean; home?:boolean}) {
       <p className={styles.intro}>{zh?"猜一个词，连一条彩色小路，或用数字填满方格。每天来一局，也可以切换到无限模式，尽情挑战。":"Guess a word, connect a maze of colors or make the numbers fit. Pick a puzzle for your coffee break, then switch to Unlimited for another round."}</p>
       <div className={styles.actions}>
         <a href={home?(zh?"/mongi/zh/":"/mongi/"):"#download"}>{home?(zh?"探索 Mongi":"Explore Mongi"):(zh?"下载 Mongi":"Get Mongi")} <span aria-hidden>↗</span></a>
-        <a href={(home?(zh?"/mongi/zh/":"/mongi/"):"")+"#film"}>▶ {zh?"观看视频":"Watch film"} · 0:20</a>
+        <a href={(home?(zh?"/mongi/zh/":"/mongi/"):"")+"#film"}>▶ {zh?"观看视频":"Watch film"} · 0:24</a>
       </div>
       <p className={styles.platforms}>iOS &nbsp; / &nbsp; Android &nbsp; / &nbsp; HarmonyOS</p>
     </div>
