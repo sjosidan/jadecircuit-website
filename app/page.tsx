@@ -51,6 +51,7 @@ type Project = {
   frameAspect?: string;
   tags?: { label: string; icon: string }[];
   link?: string;
+  preview?: { en: string; zh: string };
   release?: { version: string; en: string; zh: string };
   en: ProjectCopy;
   zh: ProjectCopy;
@@ -201,6 +202,17 @@ const PROJECTS: Project[] = [
       blurb:
         "为一项国际足球赛事打造的赛事平台与配套移动端 App — 全栈 Web 平台与跨平台 App（iOS、Android 等）共享同一套 API，可干净对接集成，并为赛事周扩展承载。",
     },
+  },
+  {
+    name: "Sobre",
+    kind: "product",
+    platforms: ["hmos"],
+    preview: { en: "/sobre/", zh: "/sobre/zh/" },
+    icon: "/app-icons/sobre.png",
+    images: ["/sobre/01-home.jpg", "/sobre/02-calendar.jpg", "/sobre/05-gallery.jpg", "/sobre/07-share.jpg"],
+    imgPad: "p-3",
+    en: { blurb: "Take a break from alcohol and build a landscape one sober day at a time. Track savings, plan nights out and collect animated scenes in a private journal." },
+    zh: { blurb: "给自己一段不喝酒的时光。每确认一天没喝酒，就为风景添上一笔。记录省下的开支，安排晚间聚会，收藏会动的风景。" },
   },
   {
     name: "SwiftRates",
@@ -460,6 +472,11 @@ export default function Page() {
                     <h3 className="text-lg font-semibold text-white sm:text-xl">{p.name}</h3>
                   </div>
                   <p className="mt-4 text-sm leading-relaxed text-gray-200">{p[lang].blurb}</p>
+                  {p.preview && (
+                    <a href={p.preview[lang]} className="mt-4 text-sm font-medium text-jade-300 hover:text-jade-200">
+                      {lang === "zh" ? "预览应用与视频" : "Explore Sobre and watch the film"} →
+                    </a>
+                  )}
                   {p.release && (
                     <a href={p.release[lang]} className="mt-4 text-sm font-medium text-jade-300 hover:text-jade-200">
                       {lang === "zh" ? p.release.version + " 版本更新说明" : "What’s new in " + p.release.version} →

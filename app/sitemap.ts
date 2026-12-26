@@ -4,8 +4,8 @@ const BASE = "https://jadecircuit.com";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
-    ...["/privacy/", "/privacy/mongi/android/", "/privacy/mongi/harmonyos/", "/privacy/mongi/", "/privacy/mongi/ios/", "/privacy/nordickeys/", "/privacy/nordickeys/zh/", "/privacy/quizready/", "/privacy/swiftrates/"].map((path) => ({ url: BASE + path, priority: 0.5 })),
-    ...["/swiftrates/", "/swiftrates/zh/", "/nordickeys/", "/nordickeys/sv/", "/nordickeys/zh/"].map((path) => ({
+    ...["/privacy/", "/privacy/sobre/", "/privacy/mongi/android/", "/privacy/mongi/harmonyos/", "/privacy/mongi/", "/privacy/mongi/ios/", "/privacy/nordickeys/", "/privacy/nordickeys/zh/", "/privacy/quizready/", "/privacy/swiftrates/"].map((path) => ({ url: BASE + path, priority: 0.5 })),
+    ...["/sobre/", "/sobre/zh/", "/swiftrates/", "/swiftrates/zh/", "/nordickeys/", "/nordickeys/sv/", "/nordickeys/zh/"].map((path) => ({
       url: BASE + path, priority: 0.8,
     })),
     { url: `${BASE}/`, changeFrequency: "monthly", priority: 1 },
