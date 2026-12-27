@@ -14,9 +14,9 @@ export function MongiHero({zh, home=false}:{zh:boolean; home?:boolean}) {
       <p className={styles.intro}>{zh?"猜一个词，连一条彩色小路，或用数字填满方格。每天来一局，也可以切换到无限模式，尽情挑战。":"Guess a word, connect a maze of colors or make the numbers fit. Pick a puzzle for your coffee break, then switch to Unlimited for another round."}</p>
       <div className={styles.actions}>
         <a href={home?(zh?"/mongi/zh/":"/mongi/"):"#download"}>{home?(zh?"探索 Mongi":"Explore Mongi"):(zh?"下载 Mongi":"Get Mongi")} <span aria-hidden>↗</span></a>
-        <a href={(home?(zh?"/mongi/zh/":"/mongi/"):"")+"#film"}>▶ {zh?"观看视频":"Watch film"} · 0:24</a>
+        <a href={(home?(zh?"/mongi/zh/":"/mongi/"):"")+"#film"}>▶ {zh?"观看视频":"Watch film"} · 0:29</a>
       </div>
-      <p className={styles.platforms}>iOS &nbsp; / &nbsp; Android &nbsp; / &nbsp; HarmonyOS</p>
+      <p className={styles.platforms}>iOS &nbsp; / &nbsp; Android &nbsp; / &nbsp; {zh?"鸿蒙版 2.0 现已上线":"Mongi 2.0 on HarmonyOS"}</p>
     </div>
     <div className={styles.art} aria-hidden>
       {["words","colors","gamer"].map((name,i)=><Image key={name} src={"/mongi/"+name+".webp"} width={i===2?560:430} height={i===2?560:934} alt="" priority={!home}/>)}

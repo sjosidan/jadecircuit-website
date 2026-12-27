@@ -21,7 +21,7 @@ export function Product({zh}:{zh:boolean}) {
     <div className={styles.wrap}>
       <MongiHero zh={zh}/>
       <section className={styles.film} id="film">
-        <video src="/mongi/play.mp4" preload="none" poster="/mongi/cover.webp" controls playsInline aria-label={zh?"Mongi 游戏实录":"Mongi gameplay"} />
+        <video src="/mongi/mongi-2.mp4" preload="none" poster="/mongi/cover.webp" controls playsInline aria-label={zh?"Mongi 游戏实录":"Mongi gameplay"} />
         <div>
           <h2>{zh?"先玩哪一局？":"Where will you start?"}</h2>
           {(zh?[
