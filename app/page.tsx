@@ -147,6 +147,16 @@ function Carousel({
 
 const PROJECTS: Project[] = [
   {
+    name: "QuizReady",
+    preview: { en: "/quizready/", zh: "/quizready/" },
+    kind: "product",
+    platforms: ["hmos"],
+    images: ["study", "track", "build", "host", "play"].map(name => `/quizready/launch/${name}.webp`),
+    icon: "/quizready/launch/icon.png",
+    en: { blurb: "Practice picture rounds, build and host a pub quiz, and keep a season of team photos and scores in Quiz Life." },
+    zh: { blurb: "练习看图答题，自编并主持酒吧问答游戏，在 Quiz Life 中记录整个赛季的团队照片和成绩。" },
+  },
+  {
     name: "Museum LED Ticker",
     kind: "client",
     platforms: ["led", "web"],
