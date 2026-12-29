@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "kind": "quizready-pack-catalog",
+  "packs": [
+    {
+      "author": "Jade Circuit",
+      "cardCount": 19214,
+      "chapterCount": 0,
+      "description": "15,239 picture questions across 137 drills, plus 386 list quizzes. Some artwork rights remain unresolved.",
+      "downloadMode": "direct",
+      "id": "quizready-general",
+      "language": "en",
+      "license": "Mixed terms · some artwork rights unresolved",
+      "minAppVersion": 1,
+      "sha256": "31df1218c721258ee9122074111b4fedd0c9f144ac9da89f9a92e917239375b8",
+      "size": 607625787,
+      "tags": [
+        "general knowledge"
+      ],
+      "title": "QuizReady Full Library",
+      "updated": "2026-12-20T04:03:03Z",
+      "url": "https://europe-west1-mongi-1ed14.cloudfunctions.net/quizReadyPacks/content-v63/quizready-general-v63.quizpack",
+      "version": 63
+    }
+  ],
+  "updated": "2026-12-20T04:03:03Z"
+}
