@@ -43,16 +43,14 @@ function index(d) {
     const topic = topics.get(s.topicId) || b.topic || {};
     for (const [n, id] of s.cardIds.entries()) {
       if (!membership.has(id)) membership.set(id, []);
-      membership
-        .get(id)
-        .push({
-          j,
-          n,
-          set: s.title,
-          section: s.section,
-          topic: topic.title,
-          category: topic.categoryId,
-        });
+      membership.get(id).push({
+        j,
+        n,
+        set: s.title,
+        section: s.section,
+        topic: topic.title,
+        category: topic.categoryId,
+      });
     }
   }
   for (const [i, c] of d.cards.entries()) {
@@ -101,8 +99,12 @@ function query(
     set = "",
     sample = false,
     exclude = [],
+    used = [],
   } = {},
 ) {
+  const prior = new Set(
+    used.map((c) => JSON.stringify([fold(c.q), fold(c.a)])),
+  );
   const words = fold(term).split(" ").filter(Boolean),
     phrase = words.join(" ");
   const categories = new Set(),
@@ -113,6 +115,12 @@ function query(
   for (const { rows, d } of sources) {
     for (const r of rows) {
       if (kind && kind !== r.kind && !(kind === "cards" && r.kind !== "list"))
+        continue;
+      if (
+        prior.size &&
+        r.kind !== "list" &&
+        prior.has(JSON.stringify([r.front, r.back]))
+      )
         continue;
       let match = null;
       for (const g of r.groups || [r]) {

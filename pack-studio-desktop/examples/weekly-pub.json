@@ -1,0 +1,40 @@
+{
+  "kind": "quizready-night-template",
+  "version": 1,
+  "title": "Thursday at the pub",
+  "subtitle": "Write your team name on each sheet. Phones away until the break.",
+  "closing": "Final sheets in, please. Scores and prizes coming up!",
+  "theme": "pub",
+  "answers": "end",
+  "rounds": [
+    {
+      "name": "The warm-up",
+      "info": "Write one answer per question. Pass if you get stuck.",
+      "points": 1
+    },
+    {
+      "name": "Picture board",
+      "layout": "grid",
+      "info": "Identify each picture. Match the numbers on screen to your sheet.",
+      "points": 1,
+      "pause": true,
+      "breakText": "Hand in your first two rounds. Back in ten minutes."
+    },
+    {
+      "name": "Pick a letter",
+      "layout": "choices",
+      "info": "Write A, B, C or D. One choice per question.",
+      "points": 1
+    },
+    {
+      "name": "The connection",
+      "info": "Write each answer. The last question asks what links them.",
+      "points": 1
+    },
+    {
+      "name": "Double points",
+      "info": "Two points per correct answer. No penalty for guessing.",
+      "points": 2
+    }
+  ]
+}

@@ -59,6 +59,20 @@ header #locateCard {
   min-width: 0;
   width: 0;
 }
+#hideUsedLabel {
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+#hideUsedLabel input {
+  width: auto;
+}
+#matches button:focus-visible {
+  outline: 3px solid var(--green, #08735b);
+  outline-offset: -3px;
+}
 .matchBar {
   margin: 14px 0;
 }

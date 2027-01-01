@@ -50,6 +50,9 @@
     input("findKind", "card");
     await check("finder");
     click("sample");
+    if ($("matches").children.length !== 3 || !$("query").disabled)
+      throw Error("Review failed");
+    click("reviewPicks");
     click("addSelection");
     click("nhAdd");
     input("nhRound", "Picture round");

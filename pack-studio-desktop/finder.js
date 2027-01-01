@@ -11,8 +11,10 @@ function makeFinder({
 }) {
   const panel = $("locate");
   panel.innerHTML =
-    '<section><h2 id="findHeading">Search study library</h2><div></div><button id="makeSelection">Select for a new pack</button><button id="closeFind">Close</button></section><input type="search" id="query" placeholder="Search questions, answers, tags, lists or topics" aria-label="Search library"><section class="facets"><select id="findPack" aria-label="Pack"></select><select id="findKind" aria-label="Content"><option value="">Cards and lists</option><option value="cards">All cards</option><option value="picture">Picture cards</option><option value="card">Text cards</option><option value="list">Lists</option></select><select id="findCat" aria-label="Category"></select><select id="findTopic" aria-label="Topic"></select><select id="findSub" aria-label="Subcategory"></select><select id="findSet" aria-label="Set or list"></select></section><section class="matchBar"><strong id="foundCount" role="status"></strong><div></div><button id="findPrev">← Previous</button><button id="findNext">Next →</button></section><div id="matches"></div><section id="findBatch"><input id="selectionName" placeholder="New pack name" aria-label="New pack name" maxlength="70"><label>Random cards <input type="number" min="1" max="100" value="10" id="sampleSize"></label><button id="sample">Pick from results</button><div></div><button id="addSelection" class="primary">Add selected</button></section>';
-  let assembling = false,
+    '<section><h2 id="findHeading">Search study library</h2><div></div><button id="makeSelection">Select for a new pack</button><button id="closeFind">Close</button></section><input type="search" id="query" placeholder="Search questions, answers, tags, lists or topics" aria-label="Search library"><section class="facets"><select id="findPack" aria-label="Pack"></select><select id="findKind" aria-label="Content"><option value="">Cards and lists</option><option value="cards">All cards</option><option value="picture">Picture cards</option><option value="card">Text cards</option><option value="list">Lists</option></select><select id="findCat" aria-label="Category"></select><select id="findTopic" aria-label="Topic"></select><select id="findSub" aria-label="Subcategory"></select><select id="findSet" aria-label="Set or list"></select></section><section class="matchBar"><strong id="foundCount" role="status"></strong><div></div><label id="hideUsedLabel"><input id="hideUsed" type="checkbox"> Hide used cards</label><button id="reviewPicks">Review</button><button id="findPrev">← Previous</button><button id="findNext">Next →</button></section><div id="matches"></div><section id="findBatch"><input id="selectionName" placeholder="New pack name" aria-label="New pack name" maxlength="70"><label>Random cards <input type="number" min="1" max="100" value="10" id="sampleSize"></label><button id="sample">Pick from results</button><div></div><button id="addSelection" class="primary">Add selected</button></section>';
+  let reviewing = false,
+    used = [],
+    assembling = false,
     packs = [],
     selected = new Map(),
     add,
@@ -21,6 +23,12 @@ function makeFinder({
     query;
   const page = 40;
   function count() {
+    $("reviewPicks").hidden = !add;
+    $("reviewPicks").disabled = !reviewing && !selected.size;
+    $("reviewPicks").textContent = reviewing
+      ? "Back to results"
+      : "Review (" + selected.size + ")";
+    $("sample").disabled = reviewing || $("findKind").value === "list";
     $("addSelection").textContent =
       (assembling ? "Create pack (" : "Add selected (") + selected.size + ")";
     $("addSelection").disabled = !selected.size;
@@ -35,6 +43,7 @@ function makeFinder({
     clearTimeout(timer);
     const ids = $("findPack").value ? [$("findPack").value] : packs;
     query = {
+      used: $("hideUsed").checked ? used : [],
       term: $("query").value,
       kind: $("findKind").value,
       category: $("findCat").value,
@@ -42,17 +51,26 @@ function makeFinder({
       section: $("findSub").value,
       set: $("findSet").value,
     };
-    const response = db.search(ids, { ...query, offset, limit: page });
-    const options = (id, all, values, label = (v) => v) =>
-      choices(
-        $(id),
-        [["", all], ...values.map((v) => [v, label(v)])],
-        values.includes($(id).value) ? $(id).value : "",
-      );
-    options("findCat", "Categories", response.categories, category);
-    options("findTopic", "Topics", response.topics);
-    options("findSub", "Subcategories", response.sections);
-    options("findSet", "Sets and lists", response.sets);
+    const response = reviewing
+      ? {
+          items: [...selected.values()].slice(offset, offset + page),
+          total: selected.size,
+        }
+      : db.search(ids, { ...query, offset, limit: page });
+    for (const el of panel.querySelectorAll(".facets select,#query,#hideUsed"))
+      el.disabled = reviewing;
+    if (!reviewing) {
+      const options = (id, all, values, label = (v) => v) =>
+        choices(
+          $(id),
+          [["", all], ...values.map((v) => [v, label(v)])],
+          values.includes($(id).value) ? $(id).value : "",
+        );
+      options("findCat", "Categories", response.categories, category);
+      options("findTopic", "Topics", response.topics);
+      options("findSub", "Subcategories", response.sections);
+      options("findSet", "Sets and lists", response.sets);
+    }
     const total = response.total;
     $("foundCount").textContent = total
       ? offset +
@@ -78,6 +96,12 @@ function makeFinder({
           go(r);
         } else {
           toggle(r);
+          if (reviewing) {
+            if (offset >= selected.size) offset = Math.max(0, offset - page);
+            if (!selected.size) reviewing = false;
+            results();
+            return;
+          }
           b.setAttribute("aria-pressed", String(selected.has(key(r))));
         }
       });
@@ -132,11 +156,32 @@ function makeFinder({
         $(other).value = "";
       search();
     };
+  $("reviewPicks").onclick = () => {
+    reviewing = !reviewing;
+    search();
+  };
+  $("hideUsed").onchange = search;
+  $("matches").onkeydown = (e) => {
+    if (!["ArrowDown", "ArrowUp"].includes(e.key)) return;
+    e.preventDefault();
+    const next =
+      e.key === "ArrowDown"
+        ? e.target.nextElementSibling
+        : e.target.previousElementSibling;
+    if (next) next.focus();
+    else if (!reviewing && e.key === "ArrowUp") $("query").focus();
+  };
   $("query").oninput = () => {
     clearTimeout(timer);
     timer = setTimeout(search, 140);
   };
   $("query").onkeydown = (e) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      search();
+      $("matches").querySelector("button")?.focus();
+      return;
+    }
     if (e.key === "Enter") {
       e.preventDefault();
       search();
@@ -152,6 +197,7 @@ function makeFinder({
     results();
   };
   $("sample").onclick = () => {
+    search();
     const ids = $("findPack").value ? [$("findPack").value] : packs;
     const limit = Number($("sampleSize").value);
     if (!Number.isInteger(limit) || limit < 1 || limit > 100)
@@ -166,7 +212,8 @@ function makeFinder({
     if (!sampled.items.length)
       return alert("No more matching cards. Broaden the filters.");
     for (const r of sampled.items) selected.set(key(r), r);
-    results();
+    reviewing = true;
+    search();
   };
   $("addSelection").onclick = () => {
     try {
@@ -201,7 +248,11 @@ function makeFinder({
   };
   $("closeFind").onclick = () => panel.close();
   panel.onclose = () => clearTimeout(timer);
-  return function open(onAdd) {
+  return function open(onAdd, prior = [], layout) {
+    reviewing = false;
+    used = prior;
+    $("hideUsedLabel").hidden = !prior.length;
+    $("hideUsed").checked = !!prior.length;
     prepare();
     assembling = false;
     $("selectionName").hidden = true;
@@ -236,6 +287,7 @@ function makeFinder({
       "findSet",
     ])
       $(k).value = "";
+    if (layout === "grid") $("findKind").value = "picture";
     search();
     panel.showModal();
     $("query").focus();

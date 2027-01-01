@@ -378,30 +378,38 @@ function createHost({ db, act, tag, choices, uid, find, guard, deliver }) {
   };
   $("nhBrowse").onclick = () =>
     guard(() =>
-      find((rows) => {
-        const old = new Set(
-          n.rounds.flatMap((r) =>
-            r.questions.map(
-              (c) => c.q.trim().toLowerCase() + "|" + c.a.trim().toLowerCase(),
+      find(
+        (rows) => {
+          const old = new Set(
+            n.rounds.flatMap((r) =>
+              r.questions.map(
+                (c) =>
+                  c.q.trim().toLowerCase() + "|" + c.a.trim().toLowerCase(),
+              ),
             ),
-          ),
-        );
-        const next = rows.filter(
-          (c) =>
-            !old.has(c.q.trim().toLowerCase() + "|" + c.a.trim().toLowerCase()),
-        );
-        if (
-          next.length < rows.length &&
-          !confirm(
-            "Skip " +
-              (rows.length - next.length) +
-              " questions already used in this night? Choose Cancel to include them.",
+          );
+          const next = rows.filter((c) => {
+            const key =
+              c.q.trim().toLowerCase() + "|" + c.a.trim().toLowerCase();
+            if (old.has(key)) return false;
+            old.add(key);
+            return true;
+          });
+          if (
+            next.length < rows.length &&
+            !confirm(
+              "Skip " +
+                (rows.length - next.length) +
+                " questions already used in this night? Choose Cancel to include them.",
+            )
           )
-        )
-          next.splice(0, next.length, ...rows);
-        current().questions.push(...next.map((c) => ({ ...c, id: uid() })));
-        redraw();
-      }),
+            next.splice(0, next.length, ...rows);
+          current().questions.push(...next.map((c) => ({ ...c, id: uid() })));
+          redraw();
+        },
+        n.rounds.flatMap((r) => r.questions.map(({ q, a }) => ({ q, a }))),
+        current().layout,
+      ),
     );
   $("nhAdd").onclick = () => {
     n.rounds.push(Night.round("Round " + (n.rounds.length + 1)));

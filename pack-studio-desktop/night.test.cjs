@@ -56,6 +56,10 @@ test("grid splits at four, choices require four distinct values", () => {
   assert.throws(() => N.slides(n), /distinct/);
   c.trapAnswers[2] = "C";
   assert.equal(N.choices(c).length, 4);
+  const label = N.choices(c).find((v) => v.endsWith("Monet"));
+  assert.ok(N.paper(n, true).includes(label));
+  assert.ok(N.slides(n).some((s) => s.type === "answer" && s.title === label));
+  assert.deepEqual(N.choices({ ...c, id: "copy" }), N.choices(c));
 });
 test("reusable templates carry branding, editable copies carry questions", async () => {
   const n = fixture();
@@ -121,6 +125,13 @@ test("search aliases and accents across sets, lists and excluded samples", () =>
       ],
     },
   });
+  assert.equal(
+    catalog.query([source], {
+      kind: "cards",
+      used: [{ q: "City", a: "Goteborg" }],
+    }).total,
+    0,
+  );
   for (const term of ["goteborg", "gothenburg sweden", "aland"])
     assert.equal(catalog.query([source], { term }).total, 1);
   assert.equal(

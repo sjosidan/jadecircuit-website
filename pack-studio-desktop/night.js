@@ -89,6 +89,14 @@ const Night = (() => {
       for (const [j, c] of r.questions.entries()) {
         if (!clean(c.q) || !clean(c.a))
           throw Error("Complete question " + (j + 1) + " in " + r.name + ".");
+        if (r.layout === "choices" && !choices(c).length)
+          throw Error(
+            "Add three distinct wrong answers to question " +
+              (j + 1) +
+              " in " +
+              r.name +
+              ".",
+          );
         if (c.accept && !validAccept(c.accept))
           throw Error(
             "Check accepted answers for question " +
@@ -111,9 +119,20 @@ const Night = (() => {
       new Set(options.map((x) => x.trim().toLowerCase())).size !== 4
     )
       return [];
-    const seed = [...(c.id || c.q)].reduce((s, x) => s + x.charCodeAt(0), 0);
+    // Match the co-host's answer key even after importing as a fresh project.
+    const seed = [...(c.q.trim() + "\n" + c.a.trim())].reduce(
+      (s, x) => (Math.imul(s, 31) + x.codePointAt(0)) >>> 0,
+      0,
+    );
     options.splice(seed % 4, 0, options.shift());
     return options.map((v, i) => "ABCD"[i] + ". " + v);
+  }
+  function answerLabel(r, c) {
+    if (r.layout !== "choices") return c.a;
+    const option = choices(c).find((v) => v.slice(3) === c.a);
+    if (!option)
+      throw Error("Add three distinct wrong answers in " + r.name + ".");
+    return option;
   }
   function preset(n) {
     return {
@@ -254,7 +273,7 @@ const Night = (() => {
         answers.push({
           ...base,
           type: "answer",
-          title: c.a,
+          title: answerLabel(r, c),
           sub: c.q,
           picture: c.original || c.src,
         });
@@ -374,7 +393,7 @@ const Night = (() => {
                 ? "<li>" +
                   esc(c.q) +
                   "<strong>" +
-                  esc(c.a) +
+                  esc(answerLabel(r, c)) +
                   "</strong>" +
                   (c.accept && c.accept !== c.a
                     ? "<small>" + esc(c.accept) + "</small>"
@@ -592,23 +611,21 @@ const Night = (() => {
         cid,
         packId,
       } = c;
-      groups
-        .get(name)
-        .questions.push({
-          id: uid(),
-          q: c.q || c.question,
-          a: c.a || c.answer,
-          hint,
-          explanation,
-          accept,
-          tags,
-          trapAnswers,
-          listPrompt,
-          cid,
-          packId,
-          src: image(c.img),
-          original: image(c.imgReveal),
-        });
+      groups.get(name).questions.push({
+        id: uid(),
+        q: c.q || c.question,
+        a: c.a || c.answer,
+        hint,
+        explanation,
+        accept,
+        tags,
+        trapAnswers,
+        listPrompt,
+        cid,
+        packId,
+        src: image(c.img),
+        original: image(c.imgReveal),
+      });
     }
     n.rounds = [...groups.values()].filter((r) => r.questions.length);
     validate(n);
