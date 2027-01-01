@@ -1,5 +1,6 @@
 const byId = (id) => document.getElementById(id);
 function updatePrompt() {
+  const images = byId("aiImages").checked;
   const four = byId("aiFour").checked;
   const topic = byId("topic").value.trim() || "[your topic]";
   const count = Math.min(
@@ -13,21 +14,31 @@ function updatePrompt() {
       count +
       " questions. Return only UTF-8 CSV, no commentary or Markdown. If possible, also provide the same CSV as a downloadable file.",
     "Use this exact header:",
-    four ? "Question,Answer,Wrong1,Wrong2,Wrong3,Hint" : "Question,Answer,Hint",
+    (four
+      ? "Question,Answer,Wrong1,Wrong2,Wrong3,Hint,Accept"
+      : "Question,Answer,Hint,Accept") + (images ? ",ImageURL,Credit" : ""),
+    "In Accept, list other valid answers or spellings separated by |. Leave empty if none. Avoid plus signs and never use an accepted answer as a wrong option.",
+    ...(images
+      ? [
+          "For ImageURL, verify a working direct HTTPS JPG, PNG or WebP link with browser cross-origin access, preferably from Wikimedia Commons. Use only public domain or openly licensed images. Include author, source page and license in Credit. Never invent links. Leave both fields empty if you cannot verify them.",
+        ]
+      : []),
     "One question per row. Use commas between fields. Enclose each value in double quotes and double any internal quotation marks. No line breaks inside fields. No numbering or option letters.",
     "Use clear, accurate, varied questions with one unambiguous correct answer. Verify facts and avoid subjective or disputed questions. Include a short hint that does not give away the answer.",
     four
       ? "Put the correct answer in Answer and three plausible but definitely incorrect alternatives of the same type in Wrong1, Wrong2 and Wrong3. All four must be distinct, with no synonyms, alternate spellings or overlapping answers."
       : "Keep answers short. Use the same kind of answer throughout the round.",
     "Example format only, do not include this row:",
-    four
+    (four
       ? '"Which city is the capital of Sweden?","Stockholm","Oslo","Helsinki","Copenhagen","It spans fourteen islands."'
-      : '"Which city is the capital of Sweden?","Stockholm","It spans fourteen islands."',
+      : '"Which city is the capital of Sweden?","Stockholm","It spans fourteen islands."') +
+      ',""' +
+      (images ? ',"",""' : ""),
   ].join("\n");
   byId("copyState").textContent =
     "Paste the prompt into your AI, then paste its CSV below. Review the answers before sharing.";
 }
-for (const id of ["topic", "quantity", "aiFour"])
+for (const id of ["topic", "quantity", "aiFour", "aiImages"])
   byId(id).oninput = updatePrompt;
 updatePrompt();
 byId("copyPrompt").onclick = async () => {
@@ -102,8 +113,8 @@ async function excelRows(file) {
               ? text(c)
               : value;
         if (!v) continue;
-        if (!/^[A-F]\d+$/.test(ref))
-          throw Error("Use columns A–F only, or paste your selected range.");
+        if (!/^[A-I]\d+$/.test(ref))
+          throw Error("Use columns A–I only, or paste your selected range.");
         fields[ref.charCodeAt(0) - 65] = escapeCSV(v);
       }
       return fields.join(",");
@@ -128,10 +139,34 @@ const shortAnswer = (c) =>
     .trim()
     .split(/\n| — /)[0]
     .trim();
+function aliases(c) {
+  return (c.aliases || "")
+    .split("|")
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
+function validAliases(c) {
+  const extra = aliases(c);
+  return (
+    !extra.length ||
+    ![c.a, ...extra].some(
+      (x) => /\+|^(ordered|any\s+\d+)\s*:/i.test(x.trim()) || x.includes("|"),
+    )
+  );
+}
+function acceptSpec(c) {
+  const extra = aliases(c);
+  return extra.length
+    ? [...new Set([c.a.trim(), ...extra])].join(" | ")
+    : undefined;
+}
 function fourReady(c) {
   const values = [shortAnswer(c), ...(c.trapAnswers || [])].map(normalized);
   return (
-    values.length === 4 && values.every(Boolean) && new Set(values).size === 4
+    values.length === 4 &&
+    values.every(Boolean) &&
+    new Set(values).size === 4 &&
+    !aliases(c).some((x) => values.slice(1).includes(normalized(x)))
   );
 }
 function fillChoices() {
@@ -142,7 +177,9 @@ function fillChoices() {
   ].filter(([k]) => k);
   for (const [j, c] of cards.entries()) {
     const options = (c.trapAnswers ??= ["", "", ""]);
-    const used = new Set([shortAnswer(c), ...options].map(normalized));
+    const used = new Set(
+      [shortAnswer(c), ...aliases(c), ...options].map(normalized),
+    );
     let cursor = 0;
     for (let k = 0; k < 3; k++) {
       if (options[k]?.trim()) continue;

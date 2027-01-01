@@ -10,7 +10,10 @@ let cards = structuredClone(example),
   masking = false;
 const current = () => cards[i],
   valid = (c) =>
-    c.q.trim() && c.a.trim() && (!$("multi").checked || fourReady(c)),
+    c.q.trim() &&
+    c.a.trim() &&
+    validAliases(c) &&
+    (!$("multi").checked || fourReady(c)),
   pad = (n) => String(n).padStart(2, "0");
 function change() {
   dirty = true;
@@ -65,19 +68,25 @@ function check() {
   $("status").textContent = !$("title").value.trim()
     ? "Add a pack title."
     : n === cards.length
-      ? "All questions are complete. Review before exporting."
+      ? cards.some((c) => c.photoMissing)
+        ? "Missing pictures marked ⚠. Add them or export those questions as text."
+        : "All questions are complete. Review before exporting."
       : "Complete question " +
         (cards.findIndex((c) => !valid(c)) + 1) +
-        ($("multi").checked
-          ? " with four distinct choices. Add missing options or switch off four choices."
-          : " before exporting.");
+        (!validAliases(cards.find((c) => !valid(c)))
+          ? " without + or reserved matching directives in alternate answers."
+          : $("multi").checked
+            ? " with four distinct choices. Add missing options or switch off four choices."
+            : " before exporting.");
 }
 function render() {
   renderChoices();
   reveal = false;
   setMask(false);
   const c = current();
-  for (const k of ["q", "a", "hint"]) $(k).value = c[k] || "";
+  for (const k of ["q", "a", "hint", "aliases", "credit"])
+    $(k).value = c[k] || "";
+  $("creditLabel").hidden = !c.src && !c.credit;
   $("image").hidden = !c.src;
   if (c.src) $("image").src = c.src;
   $("replace").textContent = c.src ? "Replace photo" : "Choose photo";
@@ -93,7 +102,8 @@ function render() {
       const el = document.createElement("button");
       el.innerHTML = "<small></small><span></span>";
       el.firstChild.textContent = pad(j + 1);
-      el.lastChild.textContent = x.a || "Add answer";
+      el.lastChild.textContent =
+        (x.photoMissing ? "⚠ " : "") + (x.a || "Add answer");
       if (x.src) {
         const img = new Image();
         img.src = x.src;
@@ -114,13 +124,14 @@ function render() {
   preview();
   check();
 }
-for (const k of ["q", "a", "hint"])
+for (const k of ["q", "a", "hint", "aliases", "credit"])
   $(k).oninput = () => {
     current()[k] = $(k).value;
     reveal = false;
     picked = null;
     change();
-    $("list").children[i].lastChild.textContent = current().a || "Add answer";
+    $("list").children[i].lastChild.textContent =
+      (current().photoMissing ? "⚠ " : "") + (current().a || "Add answer");
     preview();
     check();
   };
@@ -174,7 +185,10 @@ $("advance").onclick = () =>
 document
   .querySelectorAll("[data-close]")
   .forEach((b) => (b.onclick = () => b.closest("dialog").close()));
-$("open").onclick = () => $("importer").showModal();
+$("open").onclick = () => {
+  $("fetchPhotos").checked = false;
+  $("importer").showModal();
+};
 function append(items) {
   if (!items.length) throw Error("No questions found.");
   if (
@@ -270,7 +284,7 @@ img.onpointerup = (e) => {
   change();
   render();
 };
-function parse(text) {
+async function parse(text) {
   text = text
     .trim()
     .replace(/^\x60{3}(?:csv|tsv|text)?\s*\n/i, "")
@@ -332,30 +346,47 @@ function parse(text) {
     const extras = columns.slice(2);
     if (
       new Set(extras).size !== extras.length ||
-      extras.some((x) => !["hint", "wrong1", "wrong2", "wrong3"].includes(x)) ||
+      extras.some(
+        (x) =>
+          ![
+            "hint",
+            "wrong1",
+            "wrong2",
+            "wrong3",
+            "accept",
+            "imageurl",
+            "credit",
+          ].includes(x),
+      ) ||
       rows.some((r) => r.length > columns.length)
     )
       throw Error(
-        "Use Question, Answer, Wrong1, Wrong2, Wrong3, Hint. Quote any commas inside a CSV field.",
+        "Use Question, Answer, Wrong1, Wrong2, Wrong3, Hint, Accept, ImageURL, Credit. Quote any commas inside a CSV field.",
       );
     const withOptions = extras.some((x) => x.startsWith("wrong"));
-    append(
-      rows.map((r) => ({
-        q: r[0],
-        a: r[1],
-        hint: r[columns.indexOf("hint")],
-        trapAnswers: withOptions
-          ? [1, 2, 3].map((n) => r[columns.indexOf("wrong" + n)] || "")
-          : undefined,
-      })),
-    );
+    const items = rows.map((r) => ({
+      aliases: r[columns.indexOf("accept")],
+      credit: r[columns.indexOf("credit")],
+      q: r[0],
+      a: r[1],
+      hint: r[columns.indexOf("hint")],
+      trapAnswers: withOptions
+        ? [1, 2, 3].map((n) => r[columns.indexOf("wrong" + n)] || "")
+        : undefined,
+    }));
+    const urls = rows.map((r) => r[columns.indexOf("imageurl")]);
+    const download = $("fetchPhotos").checked && urls.some(Boolean);
+    append(items);
+    if (!cards.includes(items[0])) return;
+    if (download) await downloadPictures(items, urls);
   }
+  $("fetchPhotos").checked = false;
   $("importer").close();
   $("paste").value = "";
 }
-$("apply").onclick = () => {
+$("apply").onclick = async () => {
   try {
-    parse($("paste").value);
+    await parse($("paste").value);
   } catch (e) {
     alert(e.message);
   }
@@ -380,6 +411,109 @@ function pick(single) {
 }
 $("files").onclick = $("photos").onclick = () => pick(false);
 $("replace").onclick = () => pick(true);
+async function pictureData(f) {
+  const bitmap = await createImageBitmap(f),
+    canvas = document.createElement("canvas"),
+    scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "white";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return canvas.toDataURL("image/jpeg", 0.86);
+}
+async function linkedPhoto(raw, signal) {
+  const url = new URL(raw);
+  if (
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    url.port ||
+    !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(url.hostname) ||
+    /\.(localhost|local|internal|lan|home|arpa)$/i.test(url.hostname)
+  )
+    throw Error("Use public HTTPS links.");
+  const res = await fetch(url, {
+    signal,
+    mode: "cors",
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
+    redirect: "error",
+  });
+  const type = res.headers.get("content-type")?.split(";")[0].toLowerCase();
+  const limit = 10 * 1024 * 1024;
+  if (
+    !res.ok ||
+    !["image/jpeg", "image/png", "image/webp"].includes(type) ||
+    Number(res.headers.get("content-length")) > limit
+  )
+    throw Error("Invalid image");
+  const reader = res.body.getReader(),
+    chunks = [];
+  let bytes = 0;
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    bytes += value.length;
+    if (bytes > limit) throw Error("Photo too large");
+    chunks.push(value);
+  }
+  return pictureData(new Blob(chunks, { type }));
+}
+async function downloadPictures(items, urls) {
+  const dialog = $("downloads"),
+    stop = $("stopPhotos");
+  let active,
+    stopped = false,
+    done = 0,
+    missing = 0;
+  const total = urls.filter(Boolean).length;
+  stop.textContent = "Stop downloads";
+  stop.onclick = () => {
+    stopped = true;
+    active?.abort();
+  };
+  dialog.oncancel = (e) => {
+    e.preventDefault();
+    stop.click();
+  };
+  dialog.showModal();
+  for (const [j, url] of urls.entries()) {
+    if (!url) continue;
+    $("progress").textContent =
+      "Downloading picture " + ++done + " of " + total;
+    active = new AbortController();
+    const timer = setTimeout(() => active.abort(), 12000);
+    try {
+      if (!stopped) items[j].src = await linkedPhoto(url, active.signal);
+    } catch {
+      /* Keep the question available for manual repair. */
+    } finally {
+      clearTimeout(timer);
+      active.abort();
+    }
+    if (!items[j].src) {
+      items[j].photoMissing = true;
+      missing++;
+    }
+  }
+  render();
+  if (!missing) {
+    dialog.close();
+    return;
+  }
+  $("progress").textContent =
+    total -
+    missing +
+    " of " +
+    total +
+    " pictures added. Questions marked ⚠ need a photo. Check the link, size (10 MB maximum) and host permissions, or use Choose photo.";
+  stop.textContent = "Review questions";
+  stop.onclick = () => dialog.close();
+  dialog.oncancel = null;
+}
 async function load(files, single) {
   try {
     if (!files.length) return;
@@ -391,16 +525,7 @@ async function load(files, single) {
       for (const f of files) {
         if (!["image/jpeg", "image/png", "image/webp"].includes(f.type))
           throw Error("Select JPG, PNG or WebP photos.");
-        const bitmap = await createImageBitmap(f),
-          canvas = document.createElement("canvas"),
-          scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
-        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-        const ctx = canvas.getContext("2d");
-        ctx.fillStyle = "white";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-        bitmap.close();
+        const src = await pictureData(f);
         const a = f.name
           .replace(/\.[^.]+$/, "")
           .replace(/^\d+[-_ ]+/, "")
@@ -409,7 +534,7 @@ async function load(files, single) {
         items.push({
           ...blank(),
           filename: f.name,
-          src: canvas.toDataURL("image/jpeg", 0.86),
+          src,
           a: /^(IMG|PXL|DSC|DCIM)?\s*\d+$/i.test(a) ? "" : a,
         });
       }
@@ -419,6 +544,8 @@ async function load(files, single) {
           ...items[0],
           q: old.q,
           a: old.a || items[0].a,
+          aliases: old.aliases,
+          credit: old.src ? undefined : old.credit,
           hint: old.hint,
           trapAnswers: old.trapAnswers,
         };
@@ -438,6 +565,7 @@ $("picker").onchange = (e) => {
 window.ondragover = (e) => e.preventDefault();
 window.ondrop = (e) => {
   e.preventDefault();
+  if ($("downloads").open) return;
   load([...e.dataTransfer.files], false);
 };
 
@@ -462,11 +590,12 @@ function build() {
     id: id + "-q" + j,
     q: c.q,
     a: c.a,
-    hint: c.hint || undefined,
+    accept: acceptSpec(c),
+    hint: c.hint?.trim() || undefined,
     trapAnswers: $("multi").checked
       ? c.trapAnswers.map((x) => x.trim())
       : undefined,
-    explanation: c.credit,
+    explanation: c.credit?.trim() || undefined,
     filename: c.filename,
     img: embed(c.src, j),
     imgReveal: embed(c.original, j + "-original"),
@@ -520,6 +649,11 @@ async function readPack(file) {
   const list = doc.sets[0].cards.map((c) => ({
     q: c.q,
     a: c.a,
+    aliases: c.accept
+      ?.split("|")
+      .map((x) => x.trim())
+      .filter((x) => x !== c.a.trim())
+      .join(" | "),
     hint: c.hint,
     trapAnswers: c.trapAnswers,
     credit: c.explanation,
@@ -546,6 +680,7 @@ $("export").onclick = () => {
     render();
     if (!current().q.trim() || !current().a.trim())
       $(current().q.trim() ? "a" : "q").focus();
+    else if (!validAliases(current())) $("aliases").focus();
     else $(wrongFields.find((id) => !$(id).value.trim()) || "w1").focus();
     return;
   }

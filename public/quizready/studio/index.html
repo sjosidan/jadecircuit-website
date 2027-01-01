@@ -65,6 +65,17 @@
             placeholder="Type the answer"
             maxlength="300"
         /></label>
+        <label
+          >Other accepted answers <span>Optional</span
+          ><input
+            id="aliases"
+            placeholder="USA | US | United States of America"
+        /></label>
+        <p>
+          Separate valid typed answers with |. The correct answer is always
+          included. Leave blank for automatic matching.
+        </p>
+        <label id="creditLabel" hidden>Image credit<input id="credit" /></label>
         <fieldset>
           <label class="choiceSwitch"
             ><input type="checkbox" id="multi" /> Four choices for this
@@ -151,6 +162,10 @@
         ><input type="checkbox" id="aiFour" checked /> Include three wrong
         answers</label
       >
+      <label class="choiceSwitch"
+        ><input type="checkbox" id="aiImages" /> Ask for image links and
+        credits</label
+      >
       <textarea
         id="promptText"
         aria-label="AI prompt"
@@ -184,10 +199,20 @@
     </label>
     <p>
       Start with Question and Answer. Optional headers are Wrong1, Wrong2,
-      Wrong3 and Hint. Use the first worksheet in Excel, or paste cells here.
+      Wrong3, Hint, Accept, ImageURL and Credit. Separate alternate answers in
+      Accept with |. Use the first worksheet in Excel, or paste cells here.
       After import, select a question and choose a photo. To update existing
       photos, use Filename, Answer, Question, Hint.
       <a href="example.csv" download>Download sample CSV</a>
+    </p>
+    <label class="choiceSwitch"
+      ><input type="checkbox" id="fetchPhotos" /> Download linked pictures when
+      applying rows</label
+    >
+    <p>
+      Only enable for trusted sheets. Image hosts see your IP and the requested
+      URL. Use direct HTTPS links to JPG, PNG or WebP files you can use. Blocked
+      or missing pictures can be added manually.
     </p>
     <button id="apply" class="primary">Apply rows</button>
     <button data-close>Close</button>
@@ -202,6 +227,11 @@
     </p>
     <button id="save" class="primary">Download .quizpack</button>
     <button data-close>Close</button>
+  </dialog>
+  <dialog id="downloads">
+    <h2>Import pictures</h2>
+    <p id="progress" role="status"></p>
+    <button id="stopPhotos">Stop downloads</button>
   </dialog>
   <dialog id="player">
     <div id="stage"></div>
