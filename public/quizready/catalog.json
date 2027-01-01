@@ -4,40 +4,40 @@
   "packs": [
     {
       "author": "Jade Circuit",
-      "cardCount": 23546,
+      "cardCount": 23664,
       "chapterCount": 0,
-      "description": "19,606 picture questions across 137 drills, including 4,871 subdivision cards, plus 386 list quizzes. Some artwork rights remain unresolved.",
+      "description": "19,724 picture questions across 137 drills, including 4,989 subdivision cards, plus 386 list quizzes. Some artwork rights remain unresolved.",
       "downloadMode": "direct",
       "id": "quizready-general",
       "language": "en",
       "license": "Mixed terms · some artwork rights unresolved",
       "minAppVersion": 1,
-      "sha256": "f2e3d81778070672f461b766390afcfd41d54c7f28a49e4dd087532bfbad3069",
-      "size": 621330208,
+      "sha256": "83e99fe1c16260f98a44e904acd05341d5d8276353b0bb4a31a3c11e5238cb9a",
+      "size": 646097769,
       "tags": [
         "general knowledge"
       ],
       "title": "QuizReady Full Library",
-      "updated": "2027-01-01T15:34:49Z",
-      "url": "https://europe-west1-mongi-1ed14.cloudfunctions.net/quizReadyPacks/content-v67/quizready-general-v67.quizpack",
-      "version": 67,
+      "updated": "2027-01-01T16:48:33Z",
+      "url": "https://europe-west1-mongi-1ed14.cloudfunctions.net/quizReadyPacks/content-v68/quizready-general-v68.quizpack",
+      "version": 68,
       "variants": [
         {
-          "url": "https://europe-west1-mongi-1ed14.cloudfunctions.net/quizReadyPacks/content-v67/quizready-general-v67.from-66.quizpack",
-          "size": 7887799,
-          "sha256": "0d115cf65d4cfe371f401f5d0d2bac3e5920e699d1c8fd053baa67c9164886cb",
-          "fromVersion": 66,
-          "baseHash": "4b5024d485c96e893d42fa5c51de560c1f4ab8dc7df55cd6dde5780b64cac0e9"
+          "url": "https://europe-west1-mongi-1ed14.cloudfunctions.net/quizReadyPacks/content-v68/quizready-general-v68.from-67.quizpack",
+          "size": 31446392,
+          "sha256": "6f3e00c0add5e698b8d8065198ead420dc0d0bdb1be440beb1d338703deb4e57",
+          "fromVersion": 67,
+          "baseHash": "f2e3d81778070672f461b766390afcfd41d54c7f28a49e4dd087532bfbad3069"
         },
         {
-          "url": "https://europe-west1-mongi-1ed14.cloudfunctions.net/quizReadyPacks/content-v67/quizready-general-v67.from-66.quizpack",
-          "size": 7887799,
-          "sha256": "0d115cf65d4cfe371f401f5d0d2bac3e5920e699d1c8fd053baa67c9164886cb",
-          "fromVersion": 66,
-          "baseHash": "65bea3790e705cb491c1e6531e3a951ae6d3ba67d079ff0b5ff129868f794306"
+          "url": "https://europe-west1-mongi-1ed14.cloudfunctions.net/quizReadyPacks/content-v68/quizready-general-v68.from-67.quizpack",
+          "size": 31446392,
+          "sha256": "6f3e00c0add5e698b8d8065198ead420dc0d0bdb1be440beb1d338703deb4e57",
+          "fromVersion": 67,
+          "baseHash": "0d115cf65d4cfe371f401f5d0d2bac3e5920e699d1c8fd053baa67c9164886cb"
         }
       ]
     }
   ],
-  "updated": "2027-01-01T15:34:49Z"
+  "updated": "2027-01-01T16:48:33Z"
 }
