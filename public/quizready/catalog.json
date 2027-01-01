@@ -20,8 +20,17 @@
       "title": "QuizReady Full Library",
       "updated": "2027-01-01T13:30:36Z",
       "url": "https://europe-west1-mongi-1ed14.cloudfunctions.net/quizReadyPacks/content-v65/quizready-general-v65.quizpack",
-      "version": 65
+      "version": 65,
+      "variants": [
+        {
+          "url": "https://europe-west1-mongi-1ed14.cloudfunctions.net/quizReadyPacks/content-v65/quizready-general-v65.from-63.quizpack",
+          "size": 17396202,
+          "sha256": "cd8af932ee4c2743cb988de52544e9a5742904aee1303a867924a9edfe851d1d",
+          "fromVersion": 63,
+          "baseHash": "31df1218c721258ee9122074111b4fedd0c9f144ac9da89f9a92e917239375b8"
+        }
+      ]
     }
   ],
-  "updated": "2027-01-01T13:30:36Z"
+  "updated": "2027-01-01T13:49:26Z"
 }
