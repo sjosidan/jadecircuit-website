@@ -1,0 +1,42 @@
+name: Pack Studio for Mac
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 12
+    strategy:
+      matrix:
+        arch: [arm64, x64]
+    defaults:
+      run:
+        working-directory: pack-studio-desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - run: npm run build -- ${{ matrix.arch }}
+      - name: Verify and archive app
+        run: |
+          app="dist/QuizReady Pack Studio-darwin-${{ matrix.arch }}/QuizReady Pack Studio.app"
+          test -f "$app/Contents/Resources/app.asar"
+          file "$app/Contents/MacOS/QuizReady Pack Studio"
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict "$app"
+          if [ "$(uname -m)" = arm64 ] && [ "${{ matrix.arch }}" = arm64 ]; then
+            "$app/Contents/MacOS/QuizReady Pack Studio" --user-data-dir="$RUNNER_TEMP/studio-test" &
+            pid=$!
+            sleep 6
+            kill -0 "$pid"
+            kill "$pid"
+          fi
+          ditto -c -k --sequesterRsrc --keepParent "$app" "QuizReady-Pack-Studio-${{ matrix.arch }}.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-${{ matrix.arch }}
+          path: pack-studio-desktop/QuizReady-Pack-Studio-${{ matrix.arch }}.zip
+          retention-days: 3

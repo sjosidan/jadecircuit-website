@@ -16,11 +16,11 @@ function updatePrompt() {
     "Use this exact header:",
     (four
       ? "Question,Answer,Wrong1,Wrong2,Wrong3,Hint,Accept"
-      : "Question,Answer,Hint,Accept") + (images ? ",ImageURL,Credit" : ""),
+      : "Question,Answer,Hint,Accept") + (images ? ",ImageURL" : ""),
     "In Accept, list other valid answers or spellings separated by |. Leave empty if none. Avoid plus signs and never use an accepted answer as a wrong option.",
     ...(images
       ? [
-          "For ImageURL, verify a working direct HTTPS JPG, PNG or WebP link with browser cross-origin access, preferably from Wikimedia Commons. Use only public domain or openly licensed images. Include author, source page and license in Credit. Never invent links. Leave both fields empty if you cannot verify them.",
+          "For ImageURL, verify a working direct HTTPS JPG, PNG or WebP link with browser cross-origin access. Never invent links. Leave the field empty if you cannot verify the link.",
         ]
       : []),
     "One question per row. Use commas between fields. Enclose each value in double quotes and double any internal quotation marks. No line breaks inside fields. No numbering or option letters.",
@@ -33,7 +33,7 @@ function updatePrompt() {
       ? '"Which city is the capital of Sweden?","Stockholm","Oslo","Helsinki","Copenhagen","It spans fourteen islands."'
       : '"Which city is the capital of Sweden?","Stockholm","It spans fourteen islands."') +
       ',""' +
-      (images ? ',"",""' : ""),
+      (images ? ',""' : ""),
   ].join("\n");
   byId("copyState").textContent =
     "Paste the prompt into your AI, then paste its CSV below. Review the answers before sharing.";

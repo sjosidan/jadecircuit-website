@@ -75,7 +75,6 @@
           Separate valid typed answers with |. The correct answer is always
           included. Leave blank for automatic matching.
         </p>
-        <label id="creditLabel" hidden>Image credit<input id="credit" /></label>
         <fieldset>
           <label class="choiceSwitch"
             ><input type="checkbox" id="multi" /> Four choices for this
@@ -131,10 +130,9 @@
         <progress id="bar"></progress>
         <p id="status" role="status"></p>
         <hr />
-        <p>
+        <p id="storageNote">
           Edits stay in this tab. Export to save a .quizpack file in Downloads
-          or your chosen folder. Share only material you have permission to
-          distribute.
+          or your chosen folder.
         </p>
       </div>
     </div>
@@ -163,8 +161,7 @@
         answers</label
       >
       <label class="choiceSwitch"
-        ><input type="checkbox" id="aiImages" /> Ask for image links and
-        credits</label
+        ><input type="checkbox" id="aiImages" /> Ask for image links</label
       >
       <textarea
         id="promptText"
@@ -199,10 +196,10 @@
     </label>
     <p>
       Start with Question and Answer. Optional headers are Wrong1, Wrong2,
-      Wrong3, Hint, Accept, ImageURL and Credit. Separate alternate answers in
-      Accept with |. Use the first worksheet in Excel, or paste cells here.
-      After import, select a question and choose a photo. To update existing
-      photos, use Filename, Answer, Question, Hint.
+      Wrong3, Hint, Accept and ImageURL. Separate alternate answers in Accept
+      with |. Use the first worksheet in Excel, or paste cells here. After
+      import, select a question and choose a photo. To update existing photos,
+      use Filename, Answer, Question, Hint.
       <a href="example.csv" download>Download sample CSV</a>
     </p>
     <label class="choiceSwitch"

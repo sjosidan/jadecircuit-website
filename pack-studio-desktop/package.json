@@ -1,0 +1,16 @@
+{
+  "name": "quizready-pack-studio",
+  "productName": "QuizReady Pack Studio",
+  "version": "1.0.0",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node --test storage.test.cjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.3",
+    "png2icons": "2.0.1"
+  }
+}

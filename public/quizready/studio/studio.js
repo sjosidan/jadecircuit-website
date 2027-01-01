@@ -18,6 +18,7 @@ const current = () => cards[i],
 function change() {
   dirty = true;
   $("mode").textContent = "LOCAL DRAFT · EXPORT TO KEEP";
+  window.dispatchEvent(new Event("draftchange"));
 }
 window.onbeforeunload = (e) => {
   if (dirty) {
@@ -26,8 +27,13 @@ window.onbeforeunload = (e) => {
   }
 };
 function reset(data, title) {
+  if (
+    !window.dispatchEvent(new Event("beforedraftreset", { cancelable: true }))
+  )
+    return false;
   if (dirty && !confirm("Discard unsaved edits and open another pack?"))
     return false;
+  window.dispatchEvent(new Event("draftreset"));
   cards = data;
   $("multi").checked = cards.some((c) => c.trapAnswers?.length);
   i = 0;
@@ -84,9 +90,7 @@ function render() {
   reveal = false;
   setMask(false);
   const c = current();
-  for (const k of ["q", "a", "hint", "aliases", "credit"])
-    $(k).value = c[k] || "";
-  $("creditLabel").hidden = !c.src && !c.credit;
+  for (const k of ["q", "a", "hint", "aliases"]) $(k).value = c[k] || "";
   $("image").hidden = !c.src;
   if (c.src) $("image").src = c.src;
   $("replace").textContent = c.src ? "Replace photo" : "Choose photo";
@@ -124,7 +128,7 @@ function render() {
   preview();
   check();
 }
-for (const k of ["q", "a", "hint", "aliases", "credit"])
+for (const k of ["q", "a", "hint", "aliases"])
   $(k).oninput = () => {
     current()[k] = $(k).value;
     reveal = false;
@@ -167,8 +171,7 @@ $("delete").onclick = () => {
   }
 };
 $("remove").onclick = () => {
-  for (const k of ["src", "original", "credit", "filename"])
-    delete current()[k];
+  for (const k of ["src", "original", "filename"]) delete current()[k];
   change();
   render();
 };
@@ -361,12 +364,11 @@ async function parse(text) {
       rows.some((r) => r.length > columns.length)
     )
       throw Error(
-        "Use Question, Answer, Wrong1, Wrong2, Wrong3, Hint, Accept, ImageURL, Credit. Quote any commas inside a CSV field.",
+        "Use Question, Answer, Wrong1, Wrong2, Wrong3, Hint, Accept, ImageURL. Quote any commas inside a CSV field.",
       );
     const withOptions = extras.some((x) => x.startsWith("wrong"));
     const items = rows.map((r) => ({
       aliases: r[columns.indexOf("accept")],
-      credit: r[columns.indexOf("credit")],
       q: r[0],
       a: r[1],
       hint: r[columns.indexOf("hint")],
@@ -498,6 +500,7 @@ async function downloadPictures(items, urls) {
       items[j].photoMissing = true;
       missing++;
     }
+    window.dispatchEvent(new Event("draftchange"));
   }
   render();
   if (!missing) {
@@ -545,7 +548,6 @@ async function load(files, single) {
           q: old.q,
           a: old.a || items[0].a,
           aliases: old.aliases,
-          credit: old.src ? undefined : old.credit,
           hint: old.hint,
           trapAnswers: old.trapAnswers,
         };
@@ -595,7 +597,6 @@ function build() {
     trapAnswers: $("multi").checked
       ? c.trapAnswers.map((x) => x.trim())
       : undefined,
-    explanation: c.credit?.trim() || undefined,
     filename: c.filename,
     img: embed(c.src, j),
     imgReveal: embed(c.original, j + "-original"),
@@ -656,7 +657,6 @@ async function readPack(file) {
       .join(" | "),
     hint: c.hint,
     trapAnswers: c.trapAnswers,
-    credit: c.explanation,
     filename: c.filename,
     src: photo(c.img),
     original: photo(c.imgReveal),
@@ -706,8 +706,10 @@ $("save").onclick = () => {
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 30000);
     $("finish").close();
-    dirty = false;
-    $("mode").textContent = "EXPORTED · LOCAL COPY";
+    if (!window.packDesktop) {
+      dirty = false;
+      $("mode").textContent = "EXPORTED · LOCAL COPY";
+    }
   } catch (e) {
     alert(e.message);
   }

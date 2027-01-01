@@ -1,0 +1,61 @@
+const fs = require("node:fs"),
+  path = require("node:path"),
+  icons = require("png2icons");
+const meta = require("./package.json");
+const target = path.join(__dirname, "build", "app");
+const studio = path.join(target, "studio");
+const platform = process.platform;
+const arch = process.argv[2] || process.arch;
+async function build() {
+  const { packager } = await import("@electron/packager");
+  fs.mkdirSync(target, { recursive: true });
+  fs.cpSync("../public/quizready/studio", studio, { recursive: true });
+  for (const f of ["main.cjs", "preload.cjs", "storage.cjs", "desktop.js"])
+    fs.copyFileSync(f, path.join(target, f));
+  fs.copyFileSync(
+    "../public/quizready/launch/icon.png",
+    path.join(target, "icon.png"),
+  );
+  const icon = fs.readFileSync(path.join(target, "icon.png"));
+  const iconPath = path.resolve(
+    "build",
+    platform === "darwin" ? "icon.icns" : "icon.ico",
+  );
+  fs.writeFileSync(
+    iconPath,
+    platform === "darwin"
+      ? icons.createICNS(icon, icons.BICUBIC, 0)
+      : icons.createICO(icon, icons.BICUBIC, 0, true, true),
+  );
+  const html = path.join(studio, "index.html");
+  fs.writeFileSync(
+    html,
+    fs
+      .readFileSync(html, "utf8")
+      .replace("</html>", '<script src="../desktop.js"></script></html>'),
+  );
+  const { name, productName, version, main } = meta;
+  fs.writeFileSync(
+    path.join(target, "package.json"),
+    JSON.stringify({ name, productName, version, main }),
+  );
+  console.log(
+    await packager({
+      dir: target,
+      out: "dist",
+      platform,
+      arch,
+      name: productName,
+      icon: iconPath,
+      appBundleId: "com.jadecircuit.quizready.studio",
+      electronVersion: meta.devDependencies.electron,
+      overwrite: true,
+      asar: true,
+      prune: false,
+    }),
+  );
+}
+build().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});
