@@ -36,6 +36,25 @@ export function Product({zh}:{zh:boolean}) {
         </div>
       </section>
       <Gallery zh={zh}/>
+      <section className={styles.release} id="mongi-2-0-1">
+        <div>
+          <h2>{zh?"Mongi 2.0.1 更新内容":"What’s new in Mongi 2.0.1"}</h2>
+          <a href="https://mongi.app/changelog/#mongi-2-0-1">{zh?"完整更新日志（英文）":"Full release notes"} ↗</a>
+        </div>
+        <div>
+          {(zh?[
+            ["点亮 GlowGrid","摆放灯泡，照亮所有空格，别让两盏灯互相照到。GlowGrid 取代了 NumCross，18 款游戏的棋盘也都焕然一新。"],
+            ["刷新个人纪录","计分系统 2.0 为每款游戏单独记录最高分和精通等级。完成全部 18 道每日谜题，即可用一张每日冠军卡分享头像、总分和每局得分。"],
+            ["解锁新主题","收集庆祝胜利的 Mongi，打扮自己的头像，升级解锁龙之王国、水晶洞窟和星辰之境等主题。"],
+            ["每天免费加练三局","从今天已完成的游戏中任选一款继续练习。全程无广告，加练不影响每日得分。"]
+          ]:[
+            ["Light up GlowGrid","Place bulbs to light every open tile without letting two bulbs shine on each other. GlowGrid replaces NumCross, and all 18 games have redesigned boards."],
+            ["Beat your best","Scoring 2.0 tracks personal bests and mastery ranks for each game. Finish all 18 Daily puzzles to share your avatar, total and every score on a Daily Champion card."],
+            ["Unlock new themes","Collect victory Mongis, dress up your avatar and level up to explore Dragon Kingdom, Crystal Caverns and Celestial Realm."],
+            ["Play three extra rounds","Practice games you’ve finished today. You get three free plays each day, with no ads and no change to your Daily score."]
+          ]).map(([label,text])=><p key={label}><strong>{label}</strong> {text}</p>)}
+        </div>
+      </section>
       <section className={styles.download} id="download">
         <h2>{zh?"今天，从一道谜题开始":"Pick today’s first puzzle"}</h2>
         <p>{zh?"无需注册即可开始游戏。":"Start playing without an account."}</p>
