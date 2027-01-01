@@ -48,6 +48,11 @@ function setup(t) {
       "categories.js",
       "book.js",
       "lists.js",
+      "night.js",
+      "projector.js",
+      "finder.js",
+      "host.js",
+      "grid-editor.js",
       "desktop.js",
     ])
       run(fs.readFileSync(f, "utf8"));
@@ -66,6 +71,24 @@ function setup(t) {
   }
   return { boot, archive, db, output };
 }
+test("grouped study CSV creates a new draft retaining set membership and answer options", async (t) => {
+  const { boot, db } = setup(t),
+    { click, run, input } = boot();
+  click("libraryNew");
+  input("packName", "Original");
+  click("make");
+  click("saveDraft");
+  await run(
+    'parse(Night.csv([["Question","Answer","Accept","Hint","Explanation","Tags","Wrong1","Wrong2","Wrong3","Category","Topic","Section","Set"],["Q","A","A | Alias","","","","","","","history","Europe","Cities","Cities"],["Second","B","","","","","X","Y","Z","history","Europe","Places","Other"]]))',
+  );
+  const d = db.load(db.list().find((x) => x.title === "Europe import").id);
+  assert.equal(d.book.topics.length, 1);
+  assert.equal(d.book.sets[1].section, "Places");
+  assert.equal(d.cards[0].aliases, "Alias");
+  assert.ok(!d.cards[0].trapAnswers);
+  assert.equal(d.cards[1].trapAnswers.length, 3);
+  assert.ok(db.list().some((x) => x.title === "Original"));
+});
 test("new study library, spreadsheet, categories, snapshots, restart and version updates", async (t) => {
   const { boot, db, archive, output } = setup(t);
   let { click, input, run, el } = boot();
@@ -163,6 +186,26 @@ test(
       "Test study explanation",
     );
     assert.ok(archive.picture(d.cards.find((c) => c.src).src).data.length);
+    b.click("locateCard");
+    assert.match(b.el("foundCount").textContent, /24,?618/);
+    b.click("findNext");
+    assert.match(b.el("foundCount").textContent, /41/);
+    b.click("makeSelection");
+    b.input("selectionName", "From General");
+    b.input("findKind", "picture");
+    b.el("matches").querySelector("button").click();
+    b.input("findKind", "list");
+    b.el("matches").querySelector("button").click();
+    b.click("addSelection");
+    b.click("export");
+    b.click("save");
+    const subset = await archive.ingest(output);
+    assert.equal(subset.cards.length, 1);
+    assert.equal(subset.book.lists.length, 1);
+    assert.equal(subset.book.pack.version, 1);
+    assert.notEqual(d.book.pack.id, subset.book.pack.id);
+    assert.ok(archive.picture(subset.cards[0].src).data.length);
+    assert.equal(db.list().filter((x) => !x.previous).length, 2);
   },
 );
 test("list-only spreadsheet, answer selection, autosave, reopen and revision", async (t) => {

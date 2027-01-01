@@ -88,7 +88,7 @@ function store(root) {
       throw Error("Invalid draft");
     return data;
   }
-  function load(id, previous = false) {
+  function load(id, previous = false, compact = false) {
     const data =
       typeof previous === "string"
         ? JSON.parse(fs.readFileSync(versionFile(id, previous), "utf8"))
@@ -120,6 +120,7 @@ function store(root) {
       data.cards = data.blocks.flatMap((key) =>
         JSON.parse(fs.readFileSync(image(key), "utf8")),
       );
+    if (compact) return data;
     for (const [k, v] of Object.entries(data.book?.assets || {}))
       data.book.assets[k] = fs.readFileSync(image(v), "utf8");
     for (const card of data.cards)
@@ -129,6 +130,7 @@ function store(root) {
     return data;
   }
   function save(data) {
+    indices.delete(data.id);
     const f = file(data.id);
     if (
       !Array.isArray(data.cards) ||
@@ -209,7 +211,162 @@ function store(root) {
   function archive(id, archived) {
     save({ ...read(id), archived });
   }
-  return { block, save, load, list, put, checkpoint, history, archive };
+  const catalog = require("./catalog.cjs"),
+    indices = new Map();
+  function indexed(id) {
+    if (!indices.has(id)) indices.set(id, catalog.index(load(id, false, true)));
+    return indices.get(id);
+  }
+  function search(ids, opts) {
+    return catalog.query(ids.map(indexed), opts);
+  }
+  function selectQuestions(id, key) {
+    const rows = catalog.questions(indexed(id).d, key);
+    for (const c of rows)
+      for (const k of ["src", "original"])
+        if (c[k] && !c[k].startsWith("qrmedia://"))
+          c[k] = fs.readFileSync(image(c[k]), "utf8");
+    return rows;
+  }
+  function changes(id) {
+    const current = load(id, false, true);
+    const revision = current.book?.pack.version;
+    if (!revision) return;
+    const record = history(id).find(
+      (item) =>
+        item.revision === revision && /^(Opened|Exported) v\d+/.test(item.note),
+    );
+    if (!record) return;
+    const original = load(id, record.key, true);
+    function compare(oldRows = [], newRows = []) {
+      const old = new Map(oldRows.map((x) => [x.id, x]));
+      let added = 0,
+        edited = 0;
+      for (const row of newRows) {
+        if (!old.has(row.id)) added++;
+        else if (JSON.stringify(row) !== JSON.stringify(old.get(row.id)))
+          edited++;
+        old.delete(row.id);
+      }
+      return { added, edited, removed: old.size };
+    }
+    const nonblank = (d) => d.cards.filter((c) => c.q || c.a || c.src);
+    return {
+      cards: compare(nonblank(original), nonblank(current)),
+      lists: compare(original.book.lists, current.book.lists),
+      sets: compare(original.book.sets, current.book.sets),
+    };
+  }
+  function selection(items) {
+    const out = [];
+    for (const { draft, key, j } of items) {
+      const d = indexed(draft).d;
+      const i = Number(key.slice(1));
+      if (key.startsWith("l")) {
+        out.push({ list: structuredClone(d.book.lists[i]) });
+        continue;
+      }
+      const card = structuredClone(d.cards[i]);
+      if (card.extra?.audio || card.extra?.audioReveal)
+        throw Error(
+          "Select text and picture cards only. Keep audio in its original pack.",
+        );
+      for (const k of ["src", "original"])
+        if (card[k] && !card[k].startsWith("qrmedia://"))
+          card[k] = fs.readFileSync(image(card[k]), "utf8");
+      const set = d.book?.sets[j],
+        topic =
+          d.book?.topics?.find((t) => t.id === set?.topicId) || d.book?.topic;
+      out.push({
+        card,
+        draft,
+        setId: set?.id,
+        setName: set?.title || d.title,
+        section: set?.section,
+        topicId: topic?.id,
+        topicName: topic?.title || d.title,
+        categoryId: topic?.categoryId || "general",
+      });
+    }
+    return out;
+  }
+  const folder = path.join(root, "nights");
+  fs.mkdirSync(folder, { recursive: true });
+  function nightPath(id, previous = false) {
+    file(id);
+    return path.join(folder, id + (previous ? ".bak" : "") + ".json");
+  }
+  function pictures(doc, fn) {
+    for (const o of [doc, ...doc.rounds.flatMap((r) => [r, ...r.questions])])
+      for (const k of ["src", "original", "background"])
+        if (o[k] && !o[k].startsWith("qrmedia://")) o[k] = fn(o[k]);
+    return doc;
+  }
+  function saveNight(doc) {
+    const dst = nightPath(doc.id);
+    const json = JSON.stringify(pictures(structuredClone(doc), put));
+    if (fs.existsSync(dst)) {
+      const old = fs.readFileSync(dst, "utf8");
+      try {
+        JSON.parse(old);
+        atomic(nightPath(doc.id, true), old);
+      } catch (e) {
+        if (e.code) throw e;
+      }
+    }
+    atomic(dst, json);
+  }
+  function readNight(id) {
+    try {
+      return JSON.parse(fs.readFileSync(nightPath(id), "utf8"));
+    } catch {
+      return JSON.parse(fs.readFileSync(nightPath(id, true), "utf8"));
+    }
+  }
+  function loadNight(id) {
+    return pictures(readNight(id), (k) => fs.readFileSync(image(k), "utf8"));
+  }
+  function nights() {
+    return fs
+      .readdirSync(folder)
+      .filter((n) => n.endsWith(".json") && idPattern.test(n.slice(0, -5)))
+      .flatMap((n) => {
+        try {
+          const { id, title, updated } = readNight(n.slice(0, -5));
+          return [{ id, title, updated }];
+        } catch {
+          return [];
+        }
+      })
+      .sort((a, b) => b.updated - a.updated);
+  }
+  return {
+    block,
+    save,
+    load,
+    list,
+    put,
+    checkpoint,
+    history,
+    archive,
+    search,
+    changes,
+    selection,
+    selectQuestions,
+    saveNight,
+    loadNight,
+    nights,
+  };
 }
 module.exports = store;
 module.exports.atomic = atomic;
+module.exports.thumbnail = (root, key) => {
+  if (!/^[a-f0-9]{64}$/.test(key)) throw Error("Invalid picture");
+  const url = fs.readFileSync(path.join(root, "pictures", key), "utf8");
+  const header = /^data:(image\/(?:jpeg|png|webp|gif));base64,/.exec(url);
+  if (!header) throw Error("Not a picture");
+  return {
+    data: Buffer.from(url.slice(header[0].length), "base64"),
+    type: header[1],
+  };
+};

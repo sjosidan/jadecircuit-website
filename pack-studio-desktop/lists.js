@@ -423,6 +423,9 @@ function studyLists({
               .map((s) => [s])
           : readTable(text, $("lsFormat").value);
       const names = $("lsHeader").checked ? rows.shift() : null;
+      const hasAccept = names?.at(-1)?.toLowerCase() === "accept";
+      if (hasAccept) names.pop();
+      const accepted = hasAccept ? rows.map((r) => r.pop()) : [];
       const empty =
         !l.entries.length ||
         (l.entries.length === 1 &&
@@ -448,8 +451,12 @@ function studyLists({
         if (names) l.columns = names;
         l.entries = [];
       }
-      for (const values of rows)
-        l.entries.push({ id: uid(), values, accept: values[l.answerIndex] });
+      for (const [index, values] of rows.entries())
+        l.entries.push({
+          id: uid(),
+          values,
+          accept: accepted[index] || values[l.answerIndex],
+        });
       $("lsPaste").close();
       change(true);
     });
@@ -468,6 +475,7 @@ function studyLists({
   };
   return {
     refresh,
+    open,
     validate() {
       for (const x of data()) {
         const problem = issue(x);

@@ -98,48 +98,305 @@
     "beforeend",
     '<dialog id="create"><h2 id="createTitle">New study pack</h2><label id="packNameLabel">Pack title<input id="packName" maxlength="70" placeholder="World geography"></label><label>Category<select id="newCategory"></select></label><label id="startWith">Start with<select id="startType"><option value="cards">Study cards</option><option value="lists">A study list</option></select></label><label>Topic<input id="newTopicName" maxlength="90" placeholder="European capitals"></label><label>Subcategory<input id="newSection" list="suggestions" placeholder="Choose or type a name"><datalist id="suggestions"></datalist></label><label>First study set<input id="newSet" maxlength="90" placeholder="Northern Europe"></label><section><div></div><button id="cancelCreate">Cancel</button><button class="primary" id="make">Create pack</button></section></dialog><dialog id="locate"><section><h2>Find a study card</h2><div></div><button id="closeFind">Close</button></section><input type="search" id="query" placeholder="Search all sets by prompt, answer, explanation or tag"><div id="matches"></div></dialog>',
   );
-  after("clone", '<button id="locateCard">Find across sets</button>');
-  $("closeFind").onclick = () => $("locate").close();
-  $("locateCard").onclick = () => {
-    sync();
-    $("query").value = "";
-    $("matches").textContent = "";
-    $("locate").showModal();
-    $("query").focus();
-  };
-  $("query").oninput = () => {
-    const q = $("query").value.trim().toLowerCase(),
-      results = $("matches");
-    results.replaceChildren();
-    if (!q) return;
-    for (const [j, s] of book.sets.entries())
-      for (const [n, key] of s.cardIds.entries()) {
-        const c = all.get(key);
-        if (
-          ![c.q, c.a, c.explanation, c.tags, c.aliases]
-            .join(" ")
-            .toLowerCase()
-            .includes(q)
-        )
-          continue;
-        results.append(
-          act(s.title + " · " + c.q + " → " + c.a, () => {
-            focusRound(j, n);
-            $("locate").close();
-          }),
-        );
-        if (results.children.length >= 60) {
-          results.append(
-            tag(
-              "p",
-              "Showing the first 60 results. Narrow the search to see more.",
-            ),
-          );
-          return;
-        }
+  before(
+    "export",
+    '<button id="locateCard" title="Find in all study packs (Ctrl or Command + K)">Search</button><button id="nightLaunch">Quiz nights</button>',
+  );
+  $("export").textContent = "Release pack";
+  $("fresh").textContent = "＋ New pack";
+  $("openFile").textContent = "Open…";
+  $("drafts").textContent = "Library";
+  $("open").textContent = "Import";
+  $("play").textContent = "▷ Study";
+  $("storageNote").textContent =
+    "Release a version to share a file. Drafts and quiz nights stay on this computer.";
+  function assemble(title, selection) {
+    mustSave();
+    const fresh = B.create(),
+      rows = [],
+      topics = new Map(),
+      sets = new Map();
+    Object.assign(fresh, {
+      library: uid(),
+      categories: [],
+      topics: [],
+      sets: [],
+      schema: 6,
+      collections: [],
+      lists: [],
+    });
+    for (const item of selection) {
+      if (item.list) {
+        item.list.id = "list-" + uid();
+        for (const e of item.list.entries) e.id = uid();
+        fresh.lists.push(item.list);
+        continue;
       }
-    if (!results.children.length) results.textContent = "No matching cards.";
+      const tk = item.draft + "/" + item.topicId,
+        sk = item.draft + "/" + item.setId;
+      if (!topics.has(tk)) {
+        const k = item.categoryId;
+        const { sections, ...cat } = Object.hasOwn(subjects, k)
+          ? subjects[k]
+          : {
+              id: k,
+              title: k === "general" ? "General" : k,
+              icon: "🧠",
+              color: "#176451",
+            };
+        if (!fresh.categories.some((c) => c.id === k))
+          fresh.categories.push(cat);
+        const topic = {
+          id: uid(),
+          title: item.topicName,
+          categoryId: k,
+          tags: [],
+          color: cat.color,
+          icon: cat.icon,
+        };
+        topics.set(tk, topic);
+        fresh.topics.push(topic);
+      }
+      if (!sets.has(sk)) {
+        const group = {
+          ...B.round(item.setName),
+          topicId: topics.get(tk).id,
+          section: item.section,
+        };
+        sets.set(sk, group);
+        fresh.sets.push(group);
+      }
+      const c = item.card;
+      c.id = "q-" + uid();
+      if (c.extra) {
+        delete c.extra.homeSetId;
+        delete c.extra.legacyId;
+      }
+      rows.push(c);
+      sets.get(sk).cardIds.push(c.id);
+    }
+    if (!rows.length) {
+      fresh.categories = [
+        { id: "general", title: "General", color: "#176451", icon: "🧠" },
+      ];
+      fresh.topics = [{ ...fresh.topic, title }];
+      fresh.sets = [{ ...B.round(title), topicId: fresh.topic.id }];
+    }
+    fresh.topic = fresh.topics[0];
+    install({ title, book: fresh, id: uid(), cards: rows });
+    mustSave(true);
+    checkpoint("Created from selection");
+  }
+  window.importGroupedStudyRows = (rows) => {
+    const selection = rows.map((row, i) => {
+      const [
+        q,
+        a,
+        accept,
+        hint,
+        explanation,
+        tags,
+        w1,
+        w2,
+        w3,
+        categoryId,
+        topicName,
+        section,
+        setName,
+      ] = row;
+      if (row.length !== 13 || !categoryId || !topicName || !setName)
+        throw Error("Check Category, Topic and Set in row " + (i + 2) + ".");
+      const aliases = accept
+        ?.split("|")
+        .map((x) => x.trim())
+        .filter((x) => x !== a.trim())
+        .join(" | ");
+      const card = { q, a, aliases, hint, explanation, tags };
+      if (accept) card.match = { a, aliases, accept };
+      if (w1 || w2 || w3) card.trapAnswers = [w1, w2, w3];
+      return {
+        draft: "csv",
+        topicId: JSON.stringify([categoryId, topicName]),
+        setId: JSON.stringify([categoryId, topicName, section, setName]),
+        categoryId,
+        topicName,
+        section,
+        setName,
+        card,
+      };
+    });
+    if (
+      !confirm(
+        "Import " +
+          selection.length +
+          " cards into a new text-only pack? Your current pack will stay in the library.",
+      )
+    )
+      return false;
+    assemble(selection[0].topicName + " import", selection);
+    return true;
   };
+  const find = makeFinder({
+    db,
+    assemble,
+    choices,
+    tag,
+    act,
+    category,
+    currentId: () => id,
+    prepare: () => {
+      mustSave(!id && !demo);
+    },
+    go: (r) =>
+      guard(() => {
+        if (r.draft !== id) install(db.load(r.draft));
+        else sync();
+        if (r.kind === "list") lists.open(book.lists[Number(r.key.slice(1))]);
+        else focusRound(r.j, r.n);
+      }),
+  });
+  $("locateCard").onclick = () =>
+    guard(() => {
+      mustSave(!id);
+      find();
+    });
+  gridEditor({
+    tag,
+    act,
+    guard,
+    getCards: () => cards,
+    title: () => set().title,
+    checkpoint,
+    schedule,
+    mustSave,
+    openCard: (j) => {
+      i = j;
+      render();
+      $("q").focus();
+    },
+    refresh: render,
+  });
+  const host = createHost({ db, act, tag, choices, uid, find, guard, deliver });
+  $("nightLaunch").onclick = () => guard(host.open);
+  document.body.insertAdjacentHTML(
+    "beforeend",
+    '<dialog id="receipt"><h2>File saved</h2><p id="savedName"></p><p id="shareInfo"></p><section><button id="showExport">Show in folder</button><button id="copyMessage">Copy message</button><div></div><button class="primary" id="dismissReceipt">Done</button></section></dialog>',
+  );
+  $("dismissReceipt").onclick = () => $("receipt").close();
+  $("showExport").onclick = () => db.showExport();
+  $("copyMessage").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($("shareInfo").textContent);
+      $("copyMessage").textContent = "Copied";
+    } catch {
+      alert("Select and copy the message instead.");
+    }
+  };
+  function receipt(filename, message) {
+    $("savedName").textContent = filename;
+    $("shareInfo").textContent = message;
+    $("shareInfo").hidden = $("copyMessage").hidden = !message;
+    $("copyMessage").textContent = "Copy message";
+    $("receipt").showModal();
+  }
+  function deliver(name, ext, content) {
+    const filename = db.deliver(name, ext, content);
+    if (filename)
+      receipt(
+        filename,
+        ext === "quiz"
+          ? "Open the attached " + name + ".quiz with QuizReady to play."
+          : "",
+      );
+    return filename;
+  }
+  $("finish").querySelector("h2").textContent = "Release a study pack";
+  $("finish").querySelector("p:last-of-type").textContent =
+    "Save a local file to send to friends. No upload. Pictures, answers and original unmasked images are included.";
+  after("summary", '<div id="releaseChanges"></div>');
+  before(
+    "save",
+    '<label>What changed? <span>Optional</span><textarea id="releaseNote" rows="2" placeholder="New music lists and corrected spellings"></textarea></label>',
+  );
+  $("releaseNote").oninput = () => {
+    book.pendingNote = $("releaseNote").value;
+    schedule();
+  };
+  after("clone", '<button id="dataOut">Export data…</button>');
+  document.body.insertAdjacentHTML(
+    "beforeend",
+    '<dialog id="chooseData"><h2>Export study data</h2><p>UTF-8 CSV for a spreadsheet or another editor. Pictures and audio stay in the pack.</p><label>Include<select id="dataScope"></select></label><section><button id="dataCancel">Cancel</button><div></div><button class="primary" id="dataSave">Save CSV</button></section></dialog>',
+  );
+  $("dataOut").onclick = () =>
+    guard(() => {
+      mustSave(true);
+      choices(
+        $("dataScope"),
+        [
+          ["current", "Current set"],
+          ["all", "All sets"],
+          ...(book.lists || []).map((l, i) => [String(i), l.title + " · list"]),
+        ],
+        onlyLists() ? "0" : "current",
+      );
+      $("chooseData").showModal();
+    });
+  $("dataCancel").onclick = () => $("chooseData").close();
+  $("dataSave").onclick = () =>
+    guard(() => {
+      const scope = $("dataScope").value,
+        l = book.lists?.[Number(scope)];
+      const rows = l
+        ? [
+            [...l.columns, "Accept"],
+            ...l.entries.map((e) => [...e.values, e.accept]),
+          ]
+        : [
+            [
+              "Question",
+              "Answer",
+              "Accept",
+              "Hint",
+              "Explanation",
+              "Tags",
+              "Wrong1",
+              "Wrong2",
+              "Wrong3",
+              "Category",
+              "Topic",
+              "Section",
+              "Set",
+            ],
+            ...(scope === "all" ? book.sets : [set()]).flatMap((s) => {
+              const t =
+                book.topics?.find((x) => x.id === s.topicId) || book.topic;
+              return s.cardIds.map((key) => {
+                const c = all.get(key);
+                return [
+                  c.q,
+                  c.a,
+                  c.match && c.match.a === c.a && c.aliases === c.match.aliases
+                    ? c.match.accept
+                    : acceptSpec(c),
+                  c.hint,
+                  c.explanation,
+                  c.tags,
+                  ...[0, 1, 2].map((i) => c.trapAnswers?.[i]),
+                  t.categoryId,
+                  t.title,
+                  s.section,
+                  s.title,
+                ];
+              });
+            }),
+          ];
+      $("chooseData").close();
+      deliver(
+        l?.title || (scope === "all" ? $("title").value : set().title),
+        "csv",
+        Night.csv(rows),
+      );
+    });
   function createForm(adding) {
     $("packNameLabel").hidden = adding;
     $("startWith").hidden = adding;
@@ -534,6 +791,7 @@
       );
       const list = $("savedList");
       list.replaceChildren();
+      const term = $("search").value.trim();
       for (const x of rows) {
         if (
           sub.value &&
@@ -553,7 +811,8 @@
           ]
             .join(" ")
             .toLowerCase()
-            .includes($("search").value.trim().toLowerCase())
+            .includes(term.toLowerCase()) &&
+          (x.previous || !db.search([x.id], { term, limit: 1 }).total)
         )
           continue;
         const row = tag(
@@ -744,6 +1003,31 @@
     $("down").disabled = i === cards.length - 1;
   }
   $("find").oninput = $("filter").onchange = filter;
+  $("find").onkeydown = (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      $("list").querySelector("button:not([hidden])")?.click();
+    }
+  };
+  $("q").placeholder = "Question, clue or term";
+  $("add").title = "Add a card · Ctrl or Command + Enter";
+  $("add").setAttribute("aria-label", "Add a study card");
+  window.addEventListener("keydown", (e) => {
+    if (document.querySelector("dialog[open]") || (!e.ctrlKey && !e.metaKey))
+      return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      $("add").click();
+    }
+    if (e.key.toLowerCase() === "f") {
+      e.preventDefault();
+      $("find").select();
+    }
+    if (e.key.toLowerCase() === "d") {
+      e.preventDefault();
+      $("copyQuestion").click();
+    }
+  });
   for (const [k, delta] of [
     ["up", -1],
     ["down", 1],
@@ -902,6 +1186,47 @@
         (book.pack.version
           ? "Updates the existing pack in QuizReady. Duplicate it first to create a separate pack."
           : "First release of this pack.");
+      const delta = book.pack.version ? db.changes(id) : null;
+      const overview = $("releaseChanges");
+      overview.replaceChildren();
+      if (delta) {
+        overview.append(tag("small", "Since v" + book.pack.version));
+        for (const [kind, counts] of Object.entries(delta)) {
+          if (onlyLists() && kind !== "lists") continue;
+          overview.append(
+            tag(
+              "p",
+              kind.charAt(0).toUpperCase() +
+                kind.slice(1) +
+                " · " +
+                counts.added +
+                " new · " +
+                counts.edited +
+                " edited · " +
+                counts.removed +
+                " removed",
+            ),
+          );
+        }
+      }
+      const photos = [...all.values()].filter((c) => c.src).length;
+      const originals = [...all.values()].filter((c) => c.original).length;
+      $("finish").querySelector("p:last-of-type").textContent =
+        "Saves one local file. You decide where to send it. Includes answers" +
+        (photos ? ", " + photos + " picture cards" : "") +
+        (originals ? " and " + originals + " original unmasked pictures" : "") +
+        ".";
+      $("save").textContent = "Save v" + (book.pack.version + 1) + " .quizpack";
+      $("releaseNote").value = book.pendingNote || "";
+      const missing = [...all.values()].filter((c) => c.photoMissing).length;
+      if (
+        missing &&
+        !confirm(
+          missing + " pictures are missing. Release those cards as text only?",
+        )
+      )
+        return;
+      $("creator").closest("label").hidden = !!book.library;
       $("finish").showModal();
     });
   $("save").onclick = () =>
@@ -915,23 +1240,35 @@
         book.pack.version + 1,
         acceptSpec,
       );
-      if (
-        !db.writePack(
-          $("title").value + " v" + (book.pack.version + 1),
-          book.library ? doc : JSON.stringify(doc),
-        )
-      )
-        return;
+      const filename = db.writePack(
+        $("title").value + " v" + (book.pack.version + 1),
+        book.library ? doc : JSON.stringify(doc),
+      );
+      if (!filename) return;
       book.pack.version++;
+      book.pendingNote = "";
       mustSave(true);
-      checkpoint("Exported v" + book.pack.version);
+      const note = $("releaseNote").value.trim();
+      checkpoint("Exported v" + book.pack.version + (note ? " · " + note : ""));
+      $("releaseNote").value = "";
       $("finish").close();
+      if (typeof filename === "string")
+        receipt(
+          filename,
+          $("title").value +
+            " v" +
+            book.pack.version +
+            " — open the attached .quizpack in QuizReady to import the study library." +
+            (note ? " " + note : ""),
+        );
       status.textContent =
         "Exported v" + book.pack.version + " · Saved locally";
     });
   db.commands((key) => {
-    if (key === "saveDraft") save(true);
-    else if (!document.querySelector("dialog[open]")) $(key).click();
+    if (key === "saveDraft") {
+      if ($("night").open) host.save();
+      else save(true);
+    } else if (!document.querySelector("dialog[open]")) $(key).click();
   });
   organize();
   filter();

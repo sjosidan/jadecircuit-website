@@ -287,10 +287,13 @@ function libraries(root) {
       function include(url) {
         if (!url) return;
         let key, type, data;
-        if (url.startsWith("qrmedia://" + library + "/")) {
+        if (url.startsWith("qrmedia://")) {
           key = url.split("/").pop();
           if (manifest.media["media/" + key]) return "media/" + key;
-          ({ data, type } = picture(url, input));
+          ({ data, type } = picture(
+            url,
+            url.startsWith("qrmedia://" + library + "/") ? input : undefined,
+          ));
         } else {
           const src = added[url];
           if (!src) throw Error("Missing new picture");

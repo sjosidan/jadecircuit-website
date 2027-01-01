@@ -27,6 +27,13 @@ async function build() {
     "storage.cjs",
     "desktop.js",
     "lists.js",
+    "catalog.cjs",
+    "host.js",
+    "night.js",
+    "projector.js",
+    "finder.js",
+    "workspace.css",
+    "grid-editor.js",
     "desktop.css",
     "book.js",
     "categories.js",
@@ -47,6 +54,14 @@ async function build() {
       ? icons.createICNS(icon, icons.BICUBIC, 0)
       : icons.createICO(icon, icons.BICUBIC, 0, true, true),
   );
+  fs.copyFileSync(
+    "node_modules/pptxgenjs/dist/pptxgen.bundle.js",
+    path.join(target, "pptxgen.bundle.js"),
+  );
+  fs.copyFileSync(
+    "node_modules/pptxgenjs/LICENSE",
+    path.join(target, "PptxGenJS-LICENSE"),
+  );
   const html = path.join(studio, "index.html");
   fs.writeFileSync(
     html,
@@ -55,7 +70,7 @@ async function build() {
       .replace("City skylines", "World capitals")
       .replace(
         "</html>",
-        '<link rel="stylesheet" href="../desktop.css"><script src="../categories.js"></script><script src="../book.js"></script><script src="../lists.js"></script><script src="../desktop.js"></script></html>',
+        '<link rel="stylesheet" href="../desktop.css"><script src="../categories.js"></script><script src="../book.js"></script><script src="../lists.js"></script><link rel="stylesheet" href="../workspace.css"><script src="../pptxgen.bundle.js"></script><script src="../night.js"></script><script src="../projector.js"></script><script src="../finder.js"></script><script src="../host.js"></script><script src="../grid-editor.js"></script><script src="../desktop.js"></script></html>',
       ),
   );
   const { name, productName, version, main } = meta;

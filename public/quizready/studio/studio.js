@@ -109,28 +109,46 @@ function render() {
   $("next").disabled = i === cards.length - 1;
   $("continue").textContent =
     i === cards.length - 1 ? "Study set →" : "Next card →";
-  $("list").replaceChildren(
-    ...cards.map((x, j) => {
-      const el = document.createElement("button");
-      el.innerHTML = "<small></small><span></span>";
-      el.firstChild.textContent = pad(j + 1);
-      el.lastChild.textContent =
-        (x.photoMissing ? "⚠ " : "") + (x.a || "Add answer");
-      if (x.src) {
-        const img = new Image();
-        img.loading = "lazy";
-        img.decoding = "async";
-        img.src = x.src;
-        el.lastChild.before(img);
-      }
-      if (i === j) el.className = "selected";
-      el.onclick = () => {
-        i = j;
-        render();
-      };
-      return el;
-    }),
-  );
+  const existing = $("list").children;
+  const reuse =
+    existing.length === cards.length &&
+    cards.every(
+      (card, j) =>
+        existing[j].cardRef === card && existing[j].photoRef === card.src,
+    );
+  if (reuse) {
+    $("list").querySelector(".selected")?.classList.remove("selected");
+    existing[i].classList.add("selected");
+    cards.forEach((card, j) => {
+      const value = (card.photoMissing ? "⚠ " : "") + (card.a || "Add answer");
+      if (existing[j].lastChild.textContent !== value)
+        existing[j].lastChild.textContent = value;
+    });
+  } else
+    $("list").replaceChildren(
+      ...cards.map((x, j) => {
+        const el = document.createElement("button");
+        el.cardRef = x;
+        el.photoRef = x.src;
+        el.innerHTML = "<small></small><span></span>";
+        el.firstChild.textContent = pad(j + 1);
+        el.lastChild.textContent =
+          (x.photoMissing ? "⚠ " : "") + (x.a || "Add answer");
+        if (x.src) {
+          const img = new Image();
+          img.loading = "lazy";
+          img.decoding = "async";
+          img.src = x.src;
+          el.lastChild.before(img);
+        }
+        if (i === j) el.className = "selected";
+        el.onclick = () => {
+          i = j;
+          render();
+        };
+        return el;
+      }),
+    );
   const node = $("list").children[i];
   $("list").scrollTop = node.offsetTop - $("list").children[0].offsetTop - 150;
   $("list").scrollLeft =
@@ -359,7 +377,13 @@ async function parse(text) {
   const first = header ? headers[0] : "";
   if (header) rows.shift();
   if (!rows.length) throw Error("Add at least one row below the header.");
-  if (first === "filename") {
+  if (
+    window.importGroupedStudyRows &&
+    headers.join(",") ===
+      "question,answer,accept,hint,explanation,tags,wrong1,wrong2,wrong3,category,topic,section,set"
+  ) {
+    if (!window.importGroupedStudyRows(rows)) return;
+  } else if (first === "filename") {
     const copy = structuredClone(cards);
     for (const [file, a, q, hint] of rows) {
       const matches = copy.filter((c) => c.filename === file);
@@ -406,9 +430,10 @@ async function parse(text) {
       q: r[0],
       a: r[1],
       hint: r[columns.indexOf("hint")],
-      trapAnswers: withOptions
-        ? [1, 2, 3].map((n) => r[columns.indexOf("wrong" + n)] || "")
-        : undefined,
+      trapAnswers:
+        withOptions && [1, 2, 3].some((n) => r[columns.indexOf("wrong" + n)])
+          ? [1, 2, 3].map((n) => r[columns.indexOf("wrong" + n)] || "")
+          : undefined,
     }));
     const urls = rows.map((r) => r[columns.indexOf("imageurl")]);
     const download = $("fetchPhotos").checked && urls.some(Boolean);

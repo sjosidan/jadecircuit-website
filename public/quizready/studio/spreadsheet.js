@@ -114,8 +114,8 @@ async function excelRows(file) {
               ? text(c)
               : value;
         if (!v) continue;
-        if (!/^[A-K]\d+$/.test(ref))
-          throw Error("Use columns A–K only, or paste your selected range.");
+        if (!/^[A-M]\d+$/.test(ref))
+          throw Error("Use columns A–M only, or paste your selected range.");
         fields[ref.charCodeAt(0) - 65] = escapeCSV(v);
       }
       return fields.join(",");

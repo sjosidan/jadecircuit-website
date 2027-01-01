@@ -22,6 +22,15 @@ for (const method of [
   "checkpoint",
   "archive",
   "writePack",
+  "search",
+  "changes",
+  "selection",
+  "selectQuestions",
+  "saveNight",
+  "loadNight",
+  "nights",
+  "deliver",
+  "showExport",
   "block",
 ])
   drafts[method] = (...args) => {

@@ -1,0 +1,671 @@
+/* Keep the pack and night workspaces independent at laptop widths. */
+header button,
+.top button {
+  white-space: nowrap;
+}
+header #locateCard {
+  margin: 0;
+  color: white;
+  background: #234942;
+}
+#nightLaunch {
+  color: #fff7d7;
+  border-color: #a2ad83;
+}
+#dataOut {
+  margin: 4px 0;
+}
+#receipt,
+#chooseData,
+#finish {
+  width: min(560px, 92%);
+}
+#chooseData select,
+#finish textarea,
+#nhStart input,
+#nhStart select {
+  width: 100%;
+  margin: 6px 0 16px;
+}
+#receipt p {
+  overflow-wrap: anywhere;
+}
+#finish label {
+  display: block;
+}
+#finish #summary {
+  background: #edf6f1;
+  padding: 15px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+#locate {
+  width: min(1050px, 96%);
+  padding: 22px;
+  max-height: 95vh;
+}
+#locate[open] {
+  display: flex;
+  flex-direction: column;
+}
+#locate #query {
+  font-size: 17px;
+  padding: 13px;
+  margin: 18px 0 10px;
+  flex: none;
+}
+.facets select {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+}
+.matchBar {
+  margin: 14px 0;
+}
+#foundCount {
+  font-size: 13px;
+  color: var(--muted);
+}
+#matches {
+  overflow: auto;
+  height: 46vh;
+  max-height: unset;
+  padding-right: 6px;
+}
+#matches button {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  gap: 3px 20px;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 12px;
+}
+#matches small {
+  grid-column: 1/-1;
+  letter-spacing: 0.8px;
+}
+#matches strong,
+#matches span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+  font-size: 14px;
+}
+#matches span {
+  color: var(--muted);
+  font-weight: 400;
+}
+#matches button[aria-pressed="true"] {
+  background: #ddf3eb;
+  box-shadow: inset 4px 0 var(--green);
+}
+#findBatch {
+  margin-top: 14px;
+}
+#findBatch label {
+  margin: 0;
+}
+#findBatch input {
+  display: inline-block;
+  width: 72px;
+  margin: 0 0 0 6px;
+}
+#night {
+  padding: 0;
+  width: 98vw;
+  max-width: 1650px;
+  height: 96vh;
+  max-height: 96vh;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--bg);
+}
+#night[open] {
+  display: flex;
+  flex-direction: column;
+}
+.nhTop {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+  background: white;
+}
+.nhTop h2 {
+  margin-right: 16px;
+}
+#nhProjects {
+  max-width: 26vw;
+}
+.nhWorkspace {
+  display: grid;
+  grid-template-columns: clamp(185px, 19%, 300px) minmax(0, 1fr) clamp(
+      250px,
+      25%,
+      380px
+    );
+  flex: 1;
+  min-height: 0;
+}
+.nhLeft,
+.nhRight,
+.nhMain {
+  overflow: auto;
+  padding: 18px;
+  scrollbar-width: thin;
+}
+.nhLeft,
+.nhRight {
+  background: white;
+}
+.nhLeft {
+  border-right: 1px solid var(--line);
+}
+.nhRight {
+  border-left: 1px solid var(--line);
+}
+.nhLeft button,
+.nhRight > button,
+#nhExport {
+  width: 100%;
+}
+#nhRounds {
+  margin: 14px 0;
+}
+#nhRounds button {
+  border: 0;
+  margin-bottom: 4px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  padding: 12px;
+}
+#nhRounds strong {
+  font-size: 15px;
+}
+#nhRounds span,
+#nhTotal,
+#nhNotice {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 12px;
+}
+#nhRounds .chosen {
+  background: #dcf1e8;
+  box-shadow: inset 3px 0 var(--green);
+}
+#nhDelete {
+  color: #a3382c;
+}
+#night label {
+  display: block;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0 0 12px;
+  min-width: 0;
+  flex: 1;
+}
+#night input:not([type="checkbox"]),
+#night select,
+#night textarea {
+  width: 100%;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--ink);
+}
+#night label input:not([type="checkbox"]),
+#night label select,
+#night label textarea {
+  display: block;
+  margin: 4px 0 0;
+}
+#night #nhTitle {
+  font-weight: 650;
+  font-size: 19px;
+}
+#night #nhRound {
+  font-size: 16px;
+}
+#night #nhMain > section:first-child {
+  align-items: center;
+}
+#night #nhMain > section:first-child button {
+  margin-top: 9px;
+}
+#night .pause {
+  white-space: nowrap;
+  flex: none;
+  margin: 0;
+}
+#night .pause input {
+  width: auto;
+  margin: 0 5px 0 0;
+  vertical-align: middle;
+}
+#night #nhBreak {
+  flex: 1;
+}
+.nhButtons {
+  margin: 22px 0 12px;
+}
+#nhQuestions details {
+  margin: 0 0 8px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+}
+#nhQuestions details[open] {
+  padding-bottom: 14px;
+  border-color: #80b7ac;
+}
+#nhQuestions summary {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 52px;
+  padding: 10px 0;
+  cursor: pointer;
+}
+#nhQuestions summary:after {
+  content: "＋";
+  color: var(--green);
+  margin-left: auto;
+}
+#nhQuestions details[open] summary:after {
+  content: "−";
+}
+#nhQuestions summary strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+#nhQuestions summary img {
+  height: 45px;
+  width: 56px;
+  object-fit: contain;
+}
+#nhQuestions textarea {
+  resize: vertical;
+  min-height: 70px;
+}
+#nhQuestions select {
+  margin-top: 10px;
+}
+#nhQuestions section {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+#nhQuestions button {
+  padding: 6px 9px;
+}
+.nhBlank {
+  text-align: center;
+  border: 1px dashed #a6c7bc;
+  border-radius: 12px;
+  color: var(--muted);
+  padding: 44px 24px;
+}
+.nhThumb {
+  margin: 10px 0;
+  background: #0b302b;
+  color: white;
+  aspect-ratio: 16/9;
+  border-radius: 8px;
+  overflow: hidden;
+}
+#nhShow {
+  margin-bottom: 15px;
+}
+.nhPhotos {
+  margin: 10px 0 18px;
+}
+.nhPhotos section {
+  margin-top: 5px;
+}
+.nhPhotos section button:first-child {
+  flex: 1;
+}
+.nhOut {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+#nhStage {
+  width: min(96vw, 145vh);
+  max-height: 97vh;
+  background: #112d29;
+  color: white;
+  padding: 16px;
+}
+#nhStage section {
+  margin-top: 12px;
+}
+#nhJump {
+  color: #142e2a;
+  max-width: 57%;
+}
+.slideCanvas {
+  container-type: inline-size;
+  position: relative;
+  aspect-ratio: 16/9;
+  width: 100%;
+  overflow: hidden;
+}
+.slideCanvas > * {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  white-space: pre;
+  line-height: 1.19;
+}
+#nhScreen {
+  aspect-ratio: 16/9;
+}
+@media (max-width: 1160px) {
+  header {
+    padding: 0 10px;
+  }
+  header button,
+  .top button {
+    font-size: 12px;
+    padding: 8px;
+  }
+  header span {
+    display: none;
+  }
+  .nhLeft,
+  .nhMain,
+  .nhRight {
+    padding: 12px;
+  }
+  #night button {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .nhTop {
+    gap: 6px;
+    padding: 12px;
+  }
+  .nhTop h2 {
+    font-size: 19px;
+    margin-right: 0;
+  }
+  #night #nhProjects {
+    max-width: 22vw;
+  }
+}
+@media (max-width: 980px) {
+  header strong {
+    font-size: 15px;
+  }
+  .top #title {
+    font-size: 21px;
+  }
+  #revision {
+    display: none;
+  }
+  .nhWorkspace {
+    grid-template-columns: 168px minmax(0, 1fr) 234px;
+  }
+  .nhMain section {
+    gap: 5px;
+  }
+  .nhButtons strong {
+    font-size: 12px;
+  }
+}
+
+#nhSharePanel select {
+  width: 100%;
+  margin: 6px 0;
+}
+#nhSharePanel button {
+  margin: 4px 0;
+}
+#nhReuse {
+  margin-top: 8px;
+}
+#night .pts {
+  max-width: 86px;
+}
+#nhQuestions details section {
+  margin-top: 8px;
+}
+#nhQuestions details section input {
+  flex: 1;
+  min-width: 64px;
+}
+#nhSharePanel .nhOut {
+  border: 0;
+}
+#nhSharePanel #nhNotice {
+  font-size: 14px;
+}
+@media (max-width: 1060px) {
+  #nhState {
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+  #night #nhProjects {
+    max-width: 19vw;
+  }
+}
+#matches button.hasPhoto {
+  grid-template-columns: 70px minmax(0, 1.8fr) minmax(0, 1fr);
+}
+#matches .hasPhoto small {
+  grid-column: 2/-1;
+}
+#matches img {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 66px;
+  height: 54px;
+  object-fit: contain;
+  border-radius: 5px;
+}
+#selectionName {
+  width: 22%;
+}
+#sheetView {
+  width: 96vw;
+  max-width: 1520px;
+  height: 93vh;
+  max-height: 93vh;
+  padding: 18px;
+  overflow: hidden;
+}
+#sheetView[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+#sheetTitle {
+  color: var(--muted);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#sheetAll,
+#sheetBody input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--green);
+}
+#sheetView .sheetScroll {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: auto;
+  flex: 1;
+}
+#sheetView table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+#sheetView td,
+#sheetView th {
+  padding: 6px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+#sheetView th {
+  position: sticky;
+  top: 0;
+  background: #eff7f4;
+  color: var(--green);
+}
+#sheetView th:nth-child(3) {
+  width: 31%;
+}
+#sheetView th:nth-child(4) {
+  width: 20%;
+}
+#sheetView th:nth-child(5) {
+  width: 18%;
+}
+#sheetView th:nth-child(6) {
+  width: 16%;
+}
+#sheetView textarea {
+  width: 100%;
+  min-width: 120px;
+  min-height: 56px;
+  padding: 5px 7px;
+  display: block;
+  border-color: transparent;
+  resize: vertical;
+  font-size: 14px;
+}
+#sheetView textarea:focus,
+#sheetView textarea:hover {
+  border-color: #90b4ab;
+}
+#sheetView tr:has(input:checked) {
+  background: #e8f7ed;
+}
+#sheetView tr.issue {
+  background: #fff4d7;
+}
+#sheetBody img {
+  display: block;
+  width: 50px;
+  max-height: 55px;
+  object-fit: contain;
+}
+#sheetBody small {
+  display: block;
+}
+#sheetFind {
+  width: 34%;
+}
+#sheetTag {
+  width: 22%;
+}
+#sheetView button {
+  white-space: nowrap;
+}
+aside section h3 {
+  margin-right: auto;
+}
+@media (max-width: 1100px) {
+  #tableView,
+  #add {
+    padding: 6px;
+  }
+  aside section {
+    gap: 4px;
+  }
+  aside h3 {
+    font-size: 14px;
+  }
+  aside #number {
+    padding: 4px;
+  }
+}
+@media (max-width: 1000px) {
+  .sheetFoot button {
+    padding: 6px;
+  }
+  .sheetFoot {
+    gap: 4px;
+  }
+  #selectionName {
+    max-width: 150px;
+  }
+}
+@media (max-width: 940px) {
+  #number {
+    display: none;
+  }
+}
+@media (max-height: 750px) {
+  #organize {
+    margin-bottom: 9px;
+    padding: 8px 12px;
+  }
+  main {
+    padding-top: 6px;
+  }
+  .top {
+    margin-bottom: 6px;
+  }
+}
+@media (max-height: 680px) {
+  #create {
+    overflow: auto;
+  }
+}
+@media (min-width: 1200px) {
+  #locate {
+    width: min(1180px, 96%);
+  }
+}
+@media (max-width: 1080px) {
+  #locate .facets select {
+    padding: 8px 4px;
+  }
+}
+@media (max-width: 1000px) {
+  #findBatch {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 980px) {
+  #locate #query {
+    margin: 8px 0;
+  }
+}
+@media (max-width: 980px) {
+  #locate .facets {
+    flex-wrap: wrap;
+  }
+  #locate .facets select {
+    flex: 1 0 29%;
+  }
+}
+@media (max-width: 1050px) {
+  .nhTop #nhState {
+    display: none;
+  }
+}
+@media (max-width: 980px) {
+  .nhTop h2 {
+    font-size: 17px;
+  }
+}
+@media (max-width: 1020px) {
+  #night .nhTop #nhProjects {
+    width: 18vw;
+  }
+}
+@media (max-width: 950px) {
+  #night #nhMain label.pts {
+    max-width: 70px;
+  }
+}
