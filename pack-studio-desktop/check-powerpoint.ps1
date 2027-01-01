@@ -2,7 +2,7 @@
 param([Parameter(Mandatory=$true)][string]$Directory)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath $Directory).Path
-$counts = [ordered]@{host=15;players=9;layouts=15}
+$counts = [ordered]@{host=15;players=9;layouts=15;'weekly-template'=3;'Weekly starter'=6}
 if(Test-Path -LiteralPath (Join-Path $root 'general.pptx')){$counts.general=106}
 $office=New-Object -ComObject PowerPoint.Application
 try {

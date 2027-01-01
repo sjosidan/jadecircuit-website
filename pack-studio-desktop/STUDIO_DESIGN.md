@@ -1,5 +1,7 @@
 # Pack Studio product review
 
+This review describes 1.3.1. Version 1.4 added local venue history, weekly draws from per-round sources, importable PowerPoint dividers and direct team-sheet PDFs. See [the latest guide](GUIDE.md) for the current workflow.
+
 ## The two things worth keeping separate
 
 A **study pack** is a living collection. A **quiz night** is a running order for a particular audience. This distinction matters when, for instance, a host wants to remove the name of the country from a clue, crop the reveal, double the points in a finale, or avoid last week's questions. A student should still have the full explanation and the original card on Monday.

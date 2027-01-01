@@ -117,7 +117,7 @@
     if ($("weekPanel").open || $("nhProjects").options.length < 2)
       throw Error("Weekly generation failed");
     const paperNight = Night.create("Weekly Pub Quiz");
-    paperNight.venue = "Sample Pub";
+    paperNight.answers = "none";
     paperNight.rounds = [
       "Warm-up",
       "Music",
@@ -131,6 +131,30 @@
         a: "PRIVATE KEY",
       })),
     }));
+    for (const [i, r] of paperNight.rounds.entries()) {
+      r.recipe = {
+        count: 10,
+        term: ["", "music", "", "history", ""][i],
+        kind: i === 2 ? "picture" : "text",
+      };
+      r.layout = i === 2 ? "grid" : "single";
+      r.info =
+        i === 2
+          ? "Identify each picture. Use the numbers on screen."
+          : "Write one answer per line.";
+      if (i === 2) r.pause = true;
+    }
+    const starter = await PowerTemplate.write(paperNight);
+    const blank = PowerTemplate.read(
+      Uint8Array.from(atob(starter), (s) => s.charCodeAt(0)),
+    );
+    if (
+      Night.total(blank) ||
+      blank.rounds[2].layout !== "grid" ||
+      blank.rounds[3].recipe.term !== "history"
+    )
+      throw Error("Invalid weekly starter");
+    window.packDesktop.deliver("Weekly starter", "pptx", starter);
     for (const stock of ["A4", "Letter"]) {
       paperNight.stock = stock;
       window.packDesktop.deliver(

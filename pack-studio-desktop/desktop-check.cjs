@@ -44,7 +44,7 @@ data.deliver = (name, ext, body) => {
   const filename =
     (name.endsWith("Weekly template")
       ? "weekly-template"
-      : ["A4", "Letter"].includes(name)
+      : ["A4", "Letter", "Weekly starter"].includes(name)
         ? name
         : name === "General regression"
           ? "general"
@@ -143,6 +143,10 @@ ipcMain.handle("check", async (e, name, width, height) => {
         .map(([, b]) => Buffer.from(b).toString())
         .join("");
     assert.ok(xml("host").includes("Stockholm"));
+    assert.ok(!/SECRET QUESTION|PRIVATE KEY/.test(xml("Weekly starter")));
+    assert.ok(
+      Buffer.from(kit["Team sheet.pdf"]).subarray(0, 5).toString() === "%PDF-",
+    );
     assert.ok(!/Stockholm|Oslo|Helsinki/.test(xml("weekly-template")));
     assert.ok(!/Stockholm|Oslo|Helsinki/.test(xml("players")));
     assert.ok(xml("layouts").includes("D. "));

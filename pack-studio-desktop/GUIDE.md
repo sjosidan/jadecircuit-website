@@ -1,4 +1,23 @@
-# QuizReady Pack Studio 1.3.1
+# QuizReady Pack Studio 1.4
+
+## Run a weekly paper quiz
+
+1. Start in **Quiz nights**. You can use a previous night, create a new one or import a **Weekly template** PowerPoint. Use a cover followed by one divider per round. Importing a deck of actual questions would treat each slide after the cover as a round.
+2. Open **Weekly quiz…**. Choose a venue or enter its name. For each round choose the question count, source pack, text or pictures, and optional search words. Leave the pack filter on **All active packs** to combine libraries. Keep different venues under distinct names.
+3. Set **New date** to the date you will play. It defaults to a week after **This night**. Choose **Create fresh night**. Studio saves a separate project. Round order, theme, instructions, scoring, breaks, backgrounds and question filters carry over. The original stays intact. If a round runs short, reduce the count or broaden its filter. Studio will never automatically fall back to played cards.
+4. Review the draws. Keywords search titles, prompts, answers, explanations and tags. For a more tightly themed round use a dedicated source pack. The draw uses individual text and picture cards. Add lists or hand-written questions yourself. Check connections, tie-breakers and other linked questions manually.
+5. Choose **Questions only** for a separate projector deck. Use **Team sheets…** for a PDF on A4 or US Letter with the team name on every page, score boxes and numbered writing lines. Fit rounds together to save paper or start each on a new page for collection after each round. Long rounds continue with their original numbering. Print one set per team. The host kit includes the PDF as well as the HTML sheet and private key.
+6. After the event, open **Weekly quiz… → Mark as hosted**. Only record the questions actually used. Remove skipped ones from the night first. Under **Venue history**, Undo removes a mistaken entry. Generating, printing and exporting never mark a night as played.
+7. Next week, open the saved night, check the venue and date, then choose **Create fresh night** again. A template file is optional.
+
+**Venue history lives on this computer** in the drafts folder, in hosted.json. Back it up with the rest of the folder. A template does not transfer venue history. New installs have no record of older events until you open those nights and mark them hosted. Studio compares card identifiers, normalized question and answer wording, longer text prompts and picture references. A paraphrase with a new card ID or a re-encoded image can evade these checks. Manual additions can repeat a previous question. Review the warning before export.
+
+### Reuse a PowerPoint design
+
+Use **Export → Weekly template** to save a separate .pptx file with a cover and round headings. This is a reusable outline. The ordinary PowerPoint export is the show for the projector. You can edit the template's title, instructions and slide background pictures in PowerPoint. Retain the notes with each slide if you want the draw settings to survive. Import it back through **Quiz nights → Import…**. Studio reads divider order, text and supported embedded slide background images. It regenerates the question layouts in its own style. Master slides, animations, fonts and arbitrary objects from external decks are not replicated.
+
+The sample **Weekly-Pub-Quiz.pptx** has five rounds of ten. The music and history rounds use keyword filters and the picture round uses four pictures per slide. Change any source or count in Weekly quiz before drawing. The accompanying PDF sheets match this unmodified structure. Generate fresh sheets from the app after changing names, counts or points.
+
 
 ## Try a night in five minutes
 
@@ -28,7 +47,7 @@ The same pack ID and higher version identify an update. A duplicate or selection
 
 In **Quiz nights**, choose **New** for a blank, quick or classic format. Add from the library, write a question directly, or import a file as a separate project. A round contains copies. Changing its wording leaves your study packs intact.
 
-- Filter the library before choosing **Pick from results**. Review the sampled cards and click any unwanted ones to remove them. Choose **Back to results** to continue selecting. **Hide used cards** checks the current night by prompt and answer. It has no memory of previous nights.
+- Filter the library before choosing **Pick from results**. Review the sampled cards and click any unwanted ones to remove them. Choose **Back to results** to continue selecting. **Hide used cards** checks the current night by prompt and answer. When a venue is set, it also excludes cards from its hosted nights.
 - A one-column list turns into one question with a multi-part answer. Check the required count and any alternate spellings before hosting. Row-specific aliases in single-column lists do not carry over. A multi-column list generates one question per row with the other columns as clues.
 - Four-choice slides need three distinct wrong answers. The answer key includes the letter. A picture grid uses numbers as the prompts. Put shared instructions on the round opener. Use individual slides when every picture needs its own clue.
 - Enter the complete accepted answer rule in a night. For example, `New York City | NYC` allows either spelling. Include the displayed answer if it should count. Always check the answers after editing a question.
@@ -42,7 +61,7 @@ In **Quiz nights**, choose **New** for a blank, quick or classic format. Add fro
 | QuizReady player or host | .quiz | Playable questions, round names, answers and pictures. Up to 200 questions and 50 MB. Slide design and host scoring stay in Studio |
 | Co-host | Editable night .json | Questions, answers, embedded pictures, settings and round order as a new project |
 | Another venue | Reusable template .json | Round names, instructions, breaks, backgrounds and design. Check branded pictures and text before sharing |
-| Host | Host kit .zip | Current PowerPoint, editable night, template, key, sheet and CSV. Unzip before importing the JSON |
+| Host | Host kit .zip | Current PowerPoint, editable night, template, key, PDF and HTML sheets and CSV. Unzip before importing the JSON |
 | Players | Team sheet .html | Numbered blanks and scoring space |
 | Projector | Questions-only .pptx | Welcome, round intros, questions, breaks and closing. Check your own wording and pictures for spoilers |
 | Spreadsheet editor | .csv | Text only. Use the original .quizpack or editable night to preserve media and identity |
