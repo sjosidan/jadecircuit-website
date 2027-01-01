@@ -1,0 +1,513 @@
+"use strict";
+const $ = (id) => document.getElementById(id),
+  blank = () => ({ q: "What is shown here?", a: "" });
+let cards = structuredClone(example),
+  i = 0,
+  demo = true,
+  dirty = false,
+  reveal = false,
+  replacing = false,
+  masking = false;
+const current = () => cards[i],
+  valid = (c) => c.q.trim() && c.a.trim(),
+  pad = (n) => String(n).padStart(2, "0");
+function change() {
+  dirty = true;
+  $("mode").textContent = "LOCAL DRAFT · EXPORT TO KEEP";
+}
+window.onbeforeunload = (e) => {
+  if (dirty) {
+    e.preventDefault();
+    e.returnValue = true;
+  }
+};
+function reset(data, title) {
+  if (dirty && !confirm("Discard unsaved edits and open another pack?"))
+    return false;
+  cards = data;
+  i = 0;
+  demo = false;
+  $("title").value = title;
+  change();
+  render();
+  return true;
+}
+function preview() {
+  const c = current();
+  $("prompt").textContent = c.q || "Add your question";
+  $("answer").textContent = reveal ? c.a : c.hint ? "Hint · " + c.hint : "";
+  $("flip").textContent = reveal ? "Hide answer" : "Reveal answer";
+  $("count").textContent = i + 1 + " / " + cards.length;
+  $("thumb").hidden = !c.src;
+  if (c.src) $("thumb").src = reveal && c.original ? c.original : c.src;
+  if ($("player").open) {
+    const clone = $("thumb").parentElement.cloneNode(true);
+    clone.querySelector("button").onclick = flip;
+    clone.querySelectorAll("[id]").forEach((e) => e.removeAttribute("id"));
+    $("stage").replaceChildren(clone);
+    $("advance").textContent = i === cards.length - 1 ? "Finish" : "Next →";
+  }
+}
+function flip() {
+  reveal = !reveal;
+  preview();
+}
+function check() {
+  let n = cards.filter(valid).length;
+  $("number").textContent = cards.length;
+  $("ready").textContent = n + " / " + cards.length;
+  $("bar").value = n / cards.length;
+  $("status").textContent = !$("title").value.trim()
+    ? "Add a pack title."
+    : n === cards.length
+      ? "All questions have answers. Review them before exporting."
+      : "Complete question " +
+        (cards.findIndex((c) => !valid(c)) + 1) +
+        " before exporting.";
+}
+function render() {
+  reveal = false;
+  setMask(false);
+  const c = current();
+  for (const k of ["q", "a", "hint"]) $(k).value = c[k] || "";
+  $("image").hidden = !c.src;
+  if (c.src) $("image").src = c.src;
+  $("replace").textContent = c.src ? "Replace photo" : "Choose photo";
+  $("remove").hidden = $("mask").hidden = !c.src;
+  $("undo").hidden = !c.original;
+  $("index").textContent = "QUESTION " + pad(i + 1);
+  $("prev").disabled = i === 0;
+  $("next").disabled = i === cards.length - 1;
+  $("continue").textContent =
+    i === cards.length - 1 ? "Preview round →" : "Next question →";
+  $("list").replaceChildren(
+    ...cards.map((x, j) => {
+      const el = document.createElement("button");
+      el.innerHTML = "<small></small><span></span>";
+      el.firstChild.textContent = pad(j + 1);
+      el.lastChild.textContent = x.a || "Add answer";
+      if (x.src) {
+        const img = new Image();
+        img.src = x.src;
+        el.lastChild.before(img);
+      }
+      if (i === j) el.className = "selected";
+      el.onclick = () => {
+        i = j;
+        render();
+      };
+      return el;
+    }),
+  );
+  const node = $("list").children[i];
+  $("list").scrollTop = node.offsetTop - $("list").children[0].offsetTop - 150;
+  $("list").scrollLeft =
+    node.offsetLeft - $("list").children[0].offsetLeft - 40;
+  preview();
+  check();
+}
+for (const k of ["q", "a", "hint"])
+  $(k).oninput = () => {
+    current()[k] = $(k).value;
+    change();
+    $("list").children[i].lastChild.textContent = current().a || "Add answer";
+    preview();
+    check();
+  };
+$("title").oninput = () => {
+  change();
+  check();
+};
+$("fresh").onclick = () => {
+  if (reset([blank()], "Untitled pack")) $("title").select();
+};
+$("prev").onclick = () => {
+  i--;
+  render();
+};
+$("next").onclick = () => {
+  i++;
+  render();
+};
+$("add").onclick = () => {
+  cards.push(blank());
+  i = cards.length - 1;
+  change();
+  render();
+  $("q").select();
+};
+$("delete").onclick = () => {
+  if (confirm("Delete this question?")) {
+    cards.splice(i, 1);
+    if (!cards.length) cards.push(blank());
+    i = Math.min(i, cards.length - 1);
+    change();
+    render();
+  }
+};
+$("remove").onclick = () => {
+  for (const k of ["src", "original", "credit", "filename"])
+    delete current()[k];
+  change();
+  render();
+};
+$("continue").onclick = () =>
+  i === cards.length - 1 ? $("play").click() : $("next").click();
+$("flip").onclick = flip;
+$("play").onclick = () => {
+  i = 0;
+  $("player").showModal();
+  render();
+};
+$("advance").onclick = () =>
+  i === cards.length - 1 ? $("player").close() : $("next").click();
+document
+  .querySelectorAll("[data-close]")
+  .forEach((b) => (b.onclick = () => b.closest("dialog").close()));
+$("open").onclick = () => $("importer").showModal();
+function append(items) {
+  if (!items.length) throw Error("No questions found.");
+  if (
+    (demo && !dirty) ||
+    (cards.length === 1 && !current().a && !current().src)
+  ) {
+    reset(items, "My picture round");
+  } else {
+    i = cards.length;
+    cards.push(...items);
+    change();
+    render();
+  }
+}
+const img = $("image"),
+  box = document.createElement("i");
+$("frame").append(box);
+let start;
+function setMask(on) {
+  masking = on;
+  start = null;
+  box.hidden = true;
+  $("frame").classList.toggle("masking", on);
+  $("help").hidden = !on;
+  $("mask").textContent = on ? "Cancel mask" : "▧ Hide part of photo";
+}
+$("mask").onclick = () => setMask(!masking);
+$("undo").onclick = () => {
+  current().src = current().original;
+  delete current().original;
+  change();
+  render();
+};
+function point(e) {
+  const r = img.getBoundingClientRect();
+  return [
+    Math.max(0, Math.min(r.width, e.clientX - r.left)),
+    Math.max(0, Math.min(r.height, e.clientY - r.top)),
+  ];
+}
+img.onpointerdown = (e) => {
+  if (masking) {
+    e.preventDefault();
+    img.setPointerCapture(e.pointerId);
+    start = point(e);
+  }
+};
+img.onpointermove = (e) => {
+  if (!start) return;
+  const [x, y] = point(e);
+  box.hidden = false;
+  Object.assign(box.style, {
+    left: img.offsetLeft + Math.min(x, start[0]) + "px",
+    top: img.offsetTop + Math.min(y, start[1]) + "px",
+    width: Math.abs(x - start[0]) + "px",
+    height: Math.abs(y - start[1]) + "px",
+  });
+};
+img.onpointercancel = () => setMask(false);
+img.onpointerup = (e) => {
+  if (!start) return;
+  img.onpointermove(e);
+  if (box.offsetWidth < 4 || box.offsetHeight < 4) {
+    setMask(false);
+    return;
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = img.naturalWidth;
+  canvas.height = img.naturalHeight;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(img, 0, 0);
+  ctx.scale(canvas.width / img.width, canvas.height / img.height);
+  ctx.fillStyle = "#172932";
+  ctx.fillRect(
+    box.offsetLeft - img.offsetLeft,
+    box.offsetTop - img.offsetTop,
+    box.offsetWidth,
+    box.offsetHeight,
+  );
+  current().original ??= current().src;
+  current().src = canvas.toDataURL("image/jpeg", 0.9);
+  change();
+  render();
+};
+function parse(text) {
+  const sep = text.split(/\r?\n/)[0].includes("\t") ? "\t" : ",";
+  const rows = [];
+  let row = [],
+    s = "",
+    quoted = false;
+  text = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n") + "\n";
+  for (let j = 0; j < text.length; j++) {
+    const ch = text[j];
+    if (ch === '"') {
+      if (quoted && text[j + 1] === '"') {
+        s += '"';
+        j++;
+      } else quoted = !quoted;
+    } else if (!quoted && (ch === sep || ch === "\n")) {
+      row.push(s.trim());
+      s = "";
+      if (ch === "\n") {
+        if (row.some(Boolean)) rows.push(row);
+        row = [];
+      }
+    } else s += ch;
+  }
+  if (
+    quoted ||
+    !rows.length ||
+    rows.some((x) => x.length < 2 || !x[0] || !x[1])
+  )
+    throw Error(
+      "Check each row has at least two columns and no unmatched quotes.",
+    );
+  const first = rows[0][0].toLowerCase();
+  if (
+    ["filename", "question"].includes(first) &&
+    rows[0][1].toLowerCase() === "answer"
+  )
+    rows.shift();
+  if (!rows.length) throw Error("Add at least one row below the header.");
+  if (first === "filename") {
+    const copy = structuredClone(cards);
+    for (const [file, a, q, hint] of rows) {
+      const matches = copy.filter((c) => c.filename === file);
+      if (matches.length !== 1)
+        throw Error("Expected one matching photo for " + file);
+      Object.assign(matches[0], { a, q: q || matches[0].q, hint });
+    }
+    cards = copy;
+    change();
+    render();
+  } else append(rows.map(([q, a, hint]) => ({ q, a, hint })));
+  $("importer").close();
+  $("paste").value = "";
+}
+$("apply").onclick = () => {
+  try {
+    parse($("paste").value);
+  } catch (e) {
+    alert(e.message);
+  }
+};
+$("csv").onclick = () => $("sheet").click();
+$("sheet").onchange = async (e) => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (f) $("paste").value = await f.text();
+};
+function pick(single) {
+  replacing = single;
+  $("picker").multiple = !single;
+  $("picker").click();
+}
+$("files").onclick = $("photos").onclick = () => pick(false);
+$("replace").onclick = () => pick(true);
+async function load(files, single) {
+  try {
+    if (!files.length) return;
+    if (files.length === 1 && /\.quizpack$/i.test(files[0].name)) {
+      if (single) throw Error("Select an image.");
+      await readPack(files[0]);
+    } else {
+      const items = [];
+      for (const f of files) {
+        if (!["image/jpeg", "image/png", "image/webp"].includes(f.type))
+          throw Error("Select JPG, PNG or WebP photos.");
+        const bitmap = await createImageBitmap(f),
+          canvas = document.createElement("canvas"),
+          scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "white";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        bitmap.close();
+        const a = f.name
+          .replace(/\.[^.]+$/, "")
+          .replace(/^\d+[-_ ]+/, "")
+          .replace(/[_-]+/g, " ")
+          .trim();
+        items.push({
+          ...blank(),
+          filename: f.name,
+          src: canvas.toDataURL("image/jpeg", 0.86),
+          a: /^(IMG|PXL|DSC|DCIM)?\s*\d+$/i.test(a) ? "" : a,
+        });
+      }
+      if (single) {
+        const old = current();
+        cards[i] = {
+          ...items[0],
+          q: old.q,
+          a: old.a || items[0].a,
+          hint: old.hint,
+        };
+        change();
+        render();
+      } else append(items);
+    }
+    $("importer").close();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+$("picker").onchange = (e) => {
+  load([...e.target.files], replacing);
+  e.target.value = "";
+};
+window.ondragover = (e) => e.preventDefault();
+window.ondrop = (e) => {
+  e.preventDefault();
+  load([...e.dataTransfer.files], false);
+};
+
+function build() {
+  const title = $("title").value.trim(),
+    author = $("creator").value.trim(),
+    media = {},
+    id = "studio-" + crypto.randomUUID();
+  if (!title || !author || !cards.every(valid))
+    throw Error("Complete the title, creator, questions and answers.");
+  function embed(src, n) {
+    if (!src) return;
+    const file =
+      "media/" +
+      n +
+      "." +
+      src.slice(11, src.indexOf(";")).replace("jpeg", "jpg");
+    media[file] = src.split(",")[1];
+    return file;
+  }
+  const rows = cards.map((c, j) => ({
+    id: id + "-q" + j,
+    q: c.q,
+    a: c.a,
+    hint: c.hint || undefined,
+    explanation: c.credit,
+    filename: c.filename,
+    img: embed(c.src, j),
+    imgReveal: embed(c.original, j + "-original"),
+  }));
+  return {
+    kind: "quizready-study-pack",
+    formatVersion: 1,
+    pack: {
+      id,
+      title,
+      author,
+      description: "Personal study round",
+      version: 1,
+      language: "en",
+      tags: [],
+      license: "Personal use. No third-party rights granted.",
+      updated: new Date().toISOString(),
+      minAppVersion: 1,
+    },
+    topic: { id: id + "-topic", title, icon: "📷", color: "#106653", tags: [] },
+    sets: [{ id: id + "-round", title, cards: rows, tags: [] }],
+    media,
+  };
+}
+async function readPack(file) {
+  if (file.size > 500 * 1024 * 1024) throw Error("File too large.");
+  const doc = JSON.parse(await file.text());
+  if (
+    doc.kind !== "quizready-study-pack" ||
+    doc.formatVersion !== 1 ||
+    doc.sets?.length !== 1 ||
+    !doc.pack?.id?.startsWith("studio-") ||
+    !doc.sets[0].cards?.length
+  )
+    throw Error(
+      "Choose a single-round file exported from Pack Studio. Open other packs directly in QuizReady.",
+    );
+  function photo(ref) {
+    if (!ref) return;
+    const ext = ref.split(".").pop(),
+      data = doc.media[ref];
+    if (
+      !["jpg", "png", "webp"].includes(ext) ||
+      typeof data !== "string" ||
+      data.length > 14e6 ||
+      /[^a-z0-9+/=]/i.test(data)
+    )
+      throw Error("Invalid photo");
+    return "data:image/" + (ext === "jpg" ? "jpeg" : ext) + ";base64," + data;
+  }
+  const list = doc.sets[0].cards.map((c) => ({
+    q: c.q,
+    a: c.a,
+    hint: c.hint,
+    credit: c.explanation,
+    filename: c.filename,
+    src: photo(c.img),
+    original: photo(c.imgReveal),
+  }));
+  if (!list.every(valid)) throw Error("Incomplete questions");
+  for (const src of list.flatMap((c) => [c.src, c.original]).filter(Boolean)) {
+    const image = new Image();
+    image.src = src;
+    await image.decode();
+  }
+  if (reset(list, doc.pack.title)) $("creator").value = doc.pack.author;
+}
+$("export").onclick = () => {
+  if (!cards.every(valid)) {
+    i = cards.findIndex((c) => !valid(c));
+    render();
+    $(current().q.trim() ? "a" : "q").focus();
+    return;
+  }
+  if (!$("title").value.trim()) return $("title").focus();
+  $("summary").textContent =
+    $("title").value +
+    " · " +
+    cards.length +
+    " questions · " +
+    cards.filter((c) => c.src).length +
+    " photos. Each export creates a new, independent pack.";
+  $("finish").showModal();
+};
+$("save").onclick = () => {
+  try {
+    const doc = build(),
+      blob = new Blob([JSON.stringify(doc)], {
+        type: "application/octet-stream",
+      });
+    if (blob.size > 500 * 1024 * 1024)
+      throw Error("Split this pack into smaller rounds before exporting.");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download =
+      doc.pack.title.replace(/[^\p{L}\p{N} -]/gu, "_") + ".quizpack";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    $("finish").close();
+    dirty = false;
+    $("mode").textContent = "EXPORTED · LOCAL COPY";
+  } catch (e) {
+    alert(e.message);
+  }
+};
+render();

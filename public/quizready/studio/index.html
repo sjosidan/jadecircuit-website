@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Pack Studio · QuizReady</title>
+  <link rel="stylesheet" href="studio.css" />
+  <header>
+    <strong><b>Q</b> QuizReady</strong><span>Pack Studio</span>
+    <div></div>
+    <button id="fresh">＋ New pack</button><button id="open">Import</button
+    ><button class="primary" id="export">↓ Export pack</button>
+  </header>
+  <main>
+    <section class="top">
+      <div>
+        <small id="mode">EXAMPLE PACK</small
+        ><input
+          id="title"
+          aria-label="Pack title"
+          maxlength="70"
+          value="City skylines"
+        />
+      </div>
+      <button id="play">▷ &nbsp; Play preview</button>
+    </section>
+    <div class="grid">
+      <aside>
+        <section>
+          <h3>Questions <em id="number"></em></h3>
+          <button id="add">＋</button>
+        </section>
+        <div id="list"></div>
+        <button class="drop" id="photos">
+          ＋ Add photos <span>Drop files or browse</span>
+        </button>
+      </aside>
+      <article>
+        <section>
+          <small id="index"></small>
+          <div></div>
+          <button id="prev" aria-label="Previous question">←</button
+          ><button id="next" aria-label="Next question">→</button>
+        </section>
+        <div id="frame">
+          <img id="image" alt="Question photo" hidden /><button id="replace">
+            Choose photo
+          </button>
+        </div>
+        <section class="tools">
+          <button id="mask">▧ Hide part of photo</button
+          ><button id="undo">Undo mask</button>
+          <div></div>
+          <button id="remove">Remove photo</button>
+        </section>
+        <p id="help" hidden>
+          Drag a rectangle over the area to hide. The original appears on reveal
+          and is included in the file.
+        </p>
+        <label>Question<input id="q" maxlength="500" /></label>
+        <label
+          >Answer<input id="a" placeholder="Type the answer" maxlength="300"
+        /></label>
+        <label
+          >Hint <span>Optional</span
+          ><input id="hint" placeholder="Give players a clue" maxlength="500"
+        /></label>
+        <section>
+          <button id="delete">Delete question</button>
+          <div></div>
+          <button class="primary" id="continue">Next question →</button>
+        </section>
+      </article>
+      <div class="side">
+        <small>PLAYER PREVIEW</small>
+        <div class="preview">
+          <section><strong>QuizReady</strong><em id="count"></em></section>
+          <img id="thumb" alt="" hidden />
+          <h2 id="prompt"></h2>
+          <p id="answer"></p>
+          <button id="flip">Reveal answer</button>
+        </div>
+        <section>
+          <h3>Pack check</h3>
+          <em id="ready"></em>
+        </section>
+        <progress id="bar"></progress>
+        <p id="status" role="status"></p>
+        <hr />
+        <p>
+          Your photos stay in this browser. Export a file to keep your edits.
+          Share only material you have permission to distribute.
+        </p>
+      </div>
+    </div>
+  </main>
+  <dialog id="importer">
+    <h2>Import questions</h2>
+    <p>
+      Add photos in bulk, paste spreadsheet rows or open a single-round Studio
+      file. Importing a pack opens it as a separate project.
+    </p>
+    <button id="files">Choose photos or .quizpack</button>
+    <button id="csv">Choose CSV / TSV</button>
+    <label
+      >Paste from a spreadsheet<textarea
+        id="paste"
+        rows="5"
+        placeholder="Question&#9;Answer&#9;Hint"
+      ></textarea>
+    </label>
+    <p>
+      Use columns Question, Answer, Hint (optional). For photo matching, use
+      Filename, Answer, Question, Hint with a header after adding your photos.
+    </p>
+    <button id="apply" class="primary">Apply rows</button>
+    <button data-close>Close</button>
+  </dialog>
+  <dialog id="finish">
+    <h2>Export your pack</h2>
+    <p id="summary"></p>
+    <label>Creator<input id="creator" value="Me" maxlength="80" /></label>
+    <p>
+      In QuizReady, open My photo packs → Import and select the saved .quizpack
+      file. It contains the questions, answers and embedded photos.
+    </p>
+    <button id="save" class="primary">Download .quizpack</button>
+    <button data-close>Close</button>
+  </dialog>
+  <dialog id="player">
+    <div id="stage"></div>
+    <section>
+      <button data-close>Exit preview</button
+      ><button id="advance">Next →</button>
+    </section>
+  </dialog>
+  <input
+    type="file"
+    hidden
+    multiple
+    id="picker"
+    accept=".quizpack,.jpg,.jpeg,.png,.webp"
+  />
+  <input type="file" hidden id="sheet" accept=".csv,.tsv,.txt" />
+  <script src="demo.js"></script>
+  <script src="studio.js"></script>
+</html>
