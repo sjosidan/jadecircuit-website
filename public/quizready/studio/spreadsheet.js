@@ -8,31 +8,32 @@ function updatePrompt() {
     Math.max(1, Math.floor(Number(byId("quantity").value) || 10)),
   );
   byId("promptText").value = [
-    "Create a QuizReady trivia round about " +
+    "Build a QuizReady study set about " +
       topic +
       " with exactly " +
       count +
-      " questions. Return only UTF-8 CSV, no commentary or Markdown. If possible, also provide the same CSV as a downloadable file.",
+      " flashcards. Return only UTF-8 CSV, no commentary or Markdown. If possible, also provide the same CSV as a downloadable file.",
     "Use this exact header:",
     (four
-      ? "Question,Answer,Wrong1,Wrong2,Wrong3,Hint,Accept"
-      : "Question,Answer,Hint,Accept") + (images ? ",ImageURL" : ""),
+      ? "Question,Answer,Wrong1,Wrong2,Wrong3,Hint,Accept,Explanation,Tags"
+      : "Question,Answer,Hint,Accept,Explanation,Tags") +
+      (images ? ",ImageURL" : ""),
     "In Accept, list other valid answers or spellings separated by |. Leave empty if none. Avoid plus signs and never use an accepted answer as a wrong option.",
     ...(images
       ? [
           "For ImageURL, verify a working direct HTTPS JPG, PNG or WebP link with browser cross-origin access. Never invent links. Leave the field empty if you cannot verify the link.",
         ]
       : []),
-    "One question per row. Use commas between fields. Enclose each value in double quotes and double any internal quotation marks. No line breaks inside fields. No numbering or option letters.",
+    "Put a short recall prompt or term in Question, the answer or definition in Answer, a one-sentence memory aid in Explanation and comma-separated topic keywords in Tags. One card per row. Use commas between fields. Enclose each value in double quotes and double any internal quotation marks. No line breaks inside fields. No numbering or option letters.",
     "Use clear, accurate, varied questions with one unambiguous correct answer. Verify facts and avoid subjective or disputed questions. Include a short hint that does not give away the answer.",
     four
       ? "Put the correct answer in Answer and three plausible but definitely incorrect alternatives of the same type in Wrong1, Wrong2 and Wrong3. All four must be distinct, with no synonyms, alternate spellings or overlapping answers."
-      : "Keep answers short. Use the same kind of answer throughout the round.",
+      : "Keep answers short. Use the same kind of answer throughout the set.",
     "Example format only, do not include this row:",
     (four
       ? '"Which city is the capital of Sweden?","Stockholm","Oslo","Helsinki","Copenhagen","It spans fourteen islands."'
       : '"Which city is the capital of Sweden?","Stockholm","It spans fourteen islands."') +
-      ',""' +
+      ',"","Stockholm is on Sweden’s east coast.","Europe,capitals"' +
       (images ? ',""' : ""),
   ].join("\n");
   byId("copyState").textContent =
@@ -113,8 +114,8 @@ async function excelRows(file) {
               ? text(c)
               : value;
         if (!v) continue;
-        if (!/^[A-I]\d+$/.test(ref))
-          throw Error("Use columns A–I only, or paste your selected range.");
+        if (!/^[A-K]\d+$/.test(ref))
+          throw Error("Use columns A–K only, or paste your selected range.");
         fields[ref.charCodeAt(0) - 65] = escapeCSV(v);
       }
       return fields.join(",");

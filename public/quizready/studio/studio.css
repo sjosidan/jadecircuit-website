@@ -457,3 +457,7 @@ summary,
 #player .preview:has(.options button) img {
   max-height: 22vh;
 }
+.preview p,
+.preview h2 {
+  white-space: pre-wrap;
+}

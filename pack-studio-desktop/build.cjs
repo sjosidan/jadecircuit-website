@@ -10,7 +10,26 @@ async function build() {
   const { packager } = await import("@electron/packager");
   fs.mkdirSync(target, { recursive: true });
   fs.cpSync("../public/quizready/studio", studio, { recursive: true });
-  for (const f of ["main.cjs", "preload.cjs", "storage.cjs", "desktop.js"])
+  fs.writeFileSync(
+    path.join(studio, "demo.js"),
+    'const example=[{q:"What is the capital of Japan?",a:"Tokyo",explanation:"The city was formerly called Edo.",tags:"Asia, capitals"},{q:"What is the capital of Sweden?",a:"Stockholm",tags:"Europe, capitals"}];',
+  );
+  for (const dep of ["fflate", "yauzl", "pend"])
+    fs.cpSync(
+      path.join("node_modules", dep),
+      path.join(target, "node_modules", dep),
+      { recursive: true },
+    );
+  for (const f of [
+    "library.cjs",
+    "main.cjs",
+    "preload.cjs",
+    "storage.cjs",
+    "desktop.js",
+    "desktop.css",
+    "book.js",
+    "categories.js",
+  ])
     fs.copyFileSync(f, path.join(target, f));
   fs.copyFileSync(
     "../public/quizready/launch/icon.png",
@@ -32,7 +51,11 @@ async function build() {
     html,
     fs
       .readFileSync(html, "utf8")
-      .replace("</html>", '<script src="../desktop.js"></script></html>'),
+      .replace("City skylines", "World capitals")
+      .replace(
+        "</html>",
+        '<link rel="stylesheet" href="../desktop.css"><script src="../categories.js"></script><script src="../book.js"></script><script src="../desktop.js"></script></html>',
+      ),
   );
   const { name, productName, version, main } = meta;
   fs.writeFileSync(

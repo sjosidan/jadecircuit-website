@@ -18,14 +18,57 @@ function store(root) {
     if (!idPattern.test(id)) throw Error("Invalid draft ID");
     return path.join(root, id + (previous ? ".previous" : "") + ".json");
   };
+  const versions = path.join(root, "versions");
+  fs.mkdirSync(versions, { recursive: true });
+  function versionFile(id, key) {
+    file(id);
+    if (!idPattern.test(key)) throw Error("Invalid snapshot");
+    return path.join(versions, id + "." + key + ".json");
+  }
+  function checkpoint(id, label) {
+    const data = read(id),
+      key = randomUUID();
+    atomic(
+      versionFile(id, key),
+      JSON.stringify({ ...data, note: label, saved: Date.now() }),
+    );
+    return key;
+  }
+  function history(id) {
+    file(id);
+    return fs
+      .readdirSync(versions)
+      .filter((x) => x.startsWith(id + ".") && x.endsWith(".json"))
+      .map((x) => {
+        const key = x.split(".")[1];
+        const { saved, note, cards, book, total } = JSON.parse(
+          fs.readFileSync(versionFile(id, key), "utf8"),
+        );
+        return {
+          key,
+          saved,
+          note,
+          count: total || cards.length,
+          revision: book?.pack.version || 0,
+        };
+      })
+      .sort((a, b) => b.saved - a.saved);
+  }
   function image(key) {
     if (!/^[a-f0-9]{64}$/.test(key)) throw Error("Invalid picture reference");
     return path.join(media, key);
   }
+  function block(data) {
+    const key = createHash("sha256").update(data).digest("hex");
+    if (!fs.existsSync(image(key))) atomic(image(key), data);
+    return key;
+  }
   function put(data) {
     if (
       typeof data !== "string" ||
-      !/^data:image\/(jpeg|png|webp);base64,/.test(data)
+      !/^data:(image\/(jpeg|png|webp|gif)|audio\/(mpeg|mp4|wav|ogg));base64,/.test(
+        data,
+      )
     )
       throw Error("Invalid picture");
     const key = createHash("sha256").update(data).digest("hex");
@@ -37,7 +80,7 @@ function store(root) {
     if (
       data.id !== id ||
       !Array.isArray(data.cards) ||
-      !data.cards.length ||
+      (!data.cards.length && !data.blocks?.length) ||
       !data.cards.every(
         (c) => typeof c.a === "string" && typeof c.q === "string",
       )
@@ -46,16 +89,28 @@ function store(root) {
     return data;
   }
   function load(id, previous = false) {
-    const data = read(id, previous);
+    const data =
+      typeof previous === "string"
+        ? JSON.parse(fs.readFileSync(versionFile(id, previous), "utf8"))
+        : read(id, previous);
+    if (data.blocks)
+      data.cards = data.blocks.flatMap((key) =>
+        JSON.parse(fs.readFileSync(image(key), "utf8")),
+      );
+    for (const [k, v] of Object.entries(data.book?.assets || {}))
+      data.book.assets[k] = fs.readFileSync(image(v), "utf8");
     for (const card of data.cards)
       for (const field of ["src", "original"])
-        if (card[field])
+        if (card[field] && !card[field].startsWith("qrmedia://"))
           card[field] = fs.readFileSync(image(card[field]), "utf8");
     return data;
   }
   function save(data) {
     const f = file(data.id);
-    if (!Array.isArray(data.cards) || !data.cards.length)
+    if (
+      !Array.isArray(data.cards) ||
+      (!data.cards.length && !data.blocks?.length)
+    )
       throw Error("Empty draft");
     if (fs.existsSync(f)) {
       // Never replace a good recovery copy with a corrupt current file.
@@ -86,7 +141,29 @@ function store(root) {
             id,
             previous,
             title: d.title,
-            count: d.cards.length,
+            count: d.total || d.cards.length,
+            categories: d.book?.topics?.map((t) => t.categoryId),
+            groups: d.book?.sets.map((s) => [
+              d.book?.topics?.find((t) => t.id === s.topicId)?.categoryId ||
+                d.book.topic.categoryId,
+              s.section,
+            ]),
+            packId: d.book?.pack.id,
+            revision: d.book?.pack.version || 0,
+            category: d.book?.topic.categoryId || "other",
+            sections: [
+              ...new Set(
+                d.book?.sets.map((x) => x.section).filter(Boolean) || [],
+              ),
+            ],
+            rounds: d.book?.sets.length || 1,
+            archived: !!d.archived,
+            creator: d.creator,
+            searchText: [
+              ...(d.book?.topics?.map((t) => t.title) || []),
+              ...(d.book?.sets.map((s) => s.title) || []),
+              ...d.cards.flatMap((c) => [c.q, c.a, c.tags, c.explanation]),
+            ].join(" "),
             modified: d.modified,
           });
         } catch (e) {
@@ -99,6 +176,10 @@ function store(root) {
         b.modified - a.modified || Number(a.previous) - Number(b.previous),
     );
   }
-  return { save, load, list, put };
+  function archive(id, archived) {
+    save({ ...read(id), archived });
+  }
+  return { block, save, load, list, put, checkpoint, history, archive };
 }
 module.exports = store;
+module.exports.atomic = atomic;

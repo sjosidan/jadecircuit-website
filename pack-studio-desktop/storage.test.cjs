@@ -56,3 +56,13 @@ test("invalid paths cannot address arbitrary files", (t) => {
   assert.throws(() => db.load("../file"));
   assert.throws(() => db.put("file:///test"));
 });
+test("named checkpoints retain earlier work through many saves and archiving", (t) => {
+  const { db, doc } = setup(t);
+  db.save(doc);
+  const key = db.checkpoint(doc.id, "Before edits");
+  for (let j = 0; j < 5; j++) db.save({ ...doc, title: "Revision " + j });
+  db.archive(doc.id, true);
+  assert.equal(db.load(doc.id).archived, true);
+  assert.equal(db.history(doc.id)[0].note, "Before edits");
+  assert.equal(db.load(doc.id, key).title, "Test");
+});

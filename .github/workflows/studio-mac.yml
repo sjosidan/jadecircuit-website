@@ -28,11 +28,7 @@ jobs:
           codesign --force --deep --sign - "$app"
           codesign --verify --deep --strict "$app"
           if [ "$(uname -m)" = arm64 ] && [ "${{ matrix.arch }}" = arm64 ]; then
-            "$app/Contents/MacOS/QuizReady Pack Studio" --user-data-dir="$RUNNER_TEMP/studio-test" &
-            pid=$!
-            sleep 6
-            kill -0 "$pid"
-            kill "$pid"
+            "$app/Contents/MacOS/QuizReady Pack Studio" --studio-smoke-test
           fi
           ditto -c -k --sequesterRsrc --keepParent "$app" "QuizReady-Pack-Studio-${{ matrix.arch }}.zip"
       - uses: actions/upload-artifact@v4

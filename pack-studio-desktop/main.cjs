@@ -1,6 +1,7 @@
 const {
   app,
   BrowserWindow,
+  protocol,
   Menu,
   ipcMain,
   dialog,
@@ -8,6 +9,17 @@ const {
 } = require("electron");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: "qrmedia",
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+    },
+  },
+]);
 const store = require("./storage.cjs");
 const name = "QuizReady Pack Studio";
 app.setName(name);
@@ -15,9 +27,21 @@ if (process.platform === "win32")
   app.setAppUserModelId("com.jadecircuit.quizready.studio");
 const home = pathToFileURL(path.join(__dirname, "studio/index.html")).href;
 let win, drafts;
+const smoke = process.argv.includes("--studio-smoke-test");
+if (smoke) {
+  app.setPath(
+    "userData",
+    require("node:fs").mkdtempSync(
+      path.join(app.getPath("temp"), "studio-check-"),
+    ),
+  );
+  setTimeout(() => app.exit(1), 30000);
+  ipcMain.once("studio-ready", () => app.exit(0));
+}
 const folder = path.join(app.getPath("userData"), "Drafts");
 function open() {
   win = new BrowserWindow({
+    show: !smoke,
     width: 1320,
     height: 930,
     minWidth: 900,
@@ -70,6 +94,48 @@ else {
   });
   app.whenReady().then(() => {
     drafts = store(folder);
+    const lib = require("./library.cjs")(folder);
+    protocol.handle("qrmedia", (request) => {
+      try {
+        const { data, type } = lib.picture(request.url);
+        return new Response(data, {
+          headers: {
+            "content-type": type,
+            "Access-Control-Allow-Origin": "*",
+            "Cache-Control": "private, max-age=86400",
+          },
+        });
+      } catch {
+        return new Response(null, { status: 404 });
+      }
+    });
+    ipcMain.handle("read-library", async (e, file) => {
+      if (e.sender !== win.webContents || e.senderFrame.url !== home || !file)
+        throw Error("Choose a local .quizpack file.");
+      return lib.ingest(file);
+    });
+
+    drafts.writePack = (name, text) => {
+      if (
+        typeof text === "string" &&
+        Buffer.byteLength(text) > 500 * 1024 * 1024
+      )
+        throw Error("Pack exceeds 500 MB.");
+      const dest = dialog.showSaveDialogSync(win, {
+        title: "Export QuizReady pack",
+        defaultPath: path.join(
+          app.getPath("documents"),
+          name.replace(/[^\p{L}\p{N} _-]/gu, "_") + ".quizpack",
+        ),
+        filters: [{ name: "QuizReady", extensions: ["quizpack"] }],
+      });
+      if (!dest) return false;
+      if (!dest.toLowerCase().endsWith(".quizpack"))
+        throw Error("Select a .quizpack file.");
+      if (typeof text === "string") store.atomic(dest, text);
+      else lib.exportFile(dest, text);
+      return true;
+    };
     ipcMain.on("draft", (event, method, ...args) => {
       try {
         if (
@@ -99,7 +165,9 @@ else {
           label: "File",
           submenu: [
             action("New pack", "CmdOrCtrl+N", "fresh"),
-            action("Open drafts…", "CmdOrCtrl+O", "drafts"),
+            action("Open pack file…", "CmdOrCtrl+O", "openFile"),
+            action("Study library", "CmdOrCtrl+L", "drafts"),
+            action("Version history", "CmdOrCtrl+Shift+H", "versions"),
             action("Save draft", "CmdOrCtrl+S", "saveDraft"),
             action("Import…", "CmdOrCtrl+I", "open"),
             action("Export pack…", "CmdOrCtrl+Shift+S", "export"),

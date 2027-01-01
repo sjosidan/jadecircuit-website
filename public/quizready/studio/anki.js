@@ -45,7 +45,16 @@
           data.missing +
           " media references. Check the result before studying.";
         download.hidden = false;
+        if (window.packDesktop)
+          download.textContent = "Edit converted study pack";
         download.onclick = () => {
+          if (window.packDesktop) {
+            window
+              .openStudyFile(data.blob)
+              .then(() => $("importer").close())
+              .catch((e) => (status.textContent = e.message));
+            return;
+          }
           const link = document.createElement("a");
           link.download =
             data.title.replace(/[<>:"/\\|?*]/g, "_") + ".quizpack";

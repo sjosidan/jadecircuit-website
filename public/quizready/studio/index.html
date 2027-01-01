@@ -9,8 +9,9 @@
   <header>
     <strong><b>Q</b> QuizReady</strong><span>Pack Studio</span>
     <div></div>
-    <button id="fresh">＋ New pack</button><button id="open">Import</button
-    ><button class="primary" id="export">↓ Export pack</button>
+    <button id="fresh">＋ New study pack</button
+    ><button id="open">Import cards</button
+    ><button class="primary" id="export">Export .quizpack</button>
   </header>
   <main>
     <section class="top">
@@ -23,12 +24,12 @@
           value="City skylines"
         />
       </div>
-      <button id="play">▷ &nbsp; Play preview</button>
+      <button id="play">▷ &nbsp; Study set</button>
     </section>
     <div class="grid">
       <aside>
         <section>
-          <h3>Questions <em id="number"></em></h3>
+          <h3>Cards <em id="number"></em></h3>
           <button id="add">＋</button>
         </section>
         <div id="list"></div>
@@ -40,11 +41,11 @@
         <section>
           <small id="index"></small>
           <div></div>
-          <button id="prev" aria-label="Previous question">←</button
-          ><button id="next" aria-label="Next question">→</button>
+          <button id="prev" aria-label="Previous card">←</button
+          ><button id="next" aria-label="Next card">→</button>
         </section>
         <div id="frame">
-          <img id="image" alt="Question photo" hidden /><button id="replace">
+          <img id="image" alt="Card picture" hidden /><button id="replace">
             Choose photo
           </button>
         </div>
@@ -58,13 +59,22 @@
           Drag a rectangle over the area to hide. The original appears on reveal
           and is included in the file.
         </p>
-        <label>Question<input id="q" maxlength="500" /></label>
         <label
-          >Correct answer<input
+          >Front · Prompt<textarea
+            id="q"
+            rows="2"
+            placeholder="A term, clue or question"
+            maxlength="2000"
+          ></textarea>
+        </label>
+        <label
+          >Back · Answer<textarea
             id="a"
-            placeholder="Type the answer"
-            maxlength="300"
-        /></label>
+            rows="2"
+            placeholder="The answer or definition"
+            maxlength="4000"
+          ></textarea>
+        </label>
         <label
           >Other accepted answers <span>Optional</span
           ><input
@@ -75,15 +85,27 @@
           Separate valid typed answers with |. The correct answer is always
           included. Leave blank for automatic matching.
         </p>
+        <label
+          >Explanation <span>Shown after reveal</span
+          ><textarea
+            id="explanation"
+            rows="2"
+            placeholder="Add context or a memory aid"
+          ></textarea>
+        </label>
+        <label
+          >Tags <span>Optional</span
+          ><input id="tags" placeholder="Europe, capitals, places"
+        /></label>
         <fieldset>
           <label class="choiceSwitch"
-            ><input type="checkbox" id="multi" /> Four choices for this
-            round</label
+            ><input type="checkbox" id="multi" /> Four-choice practice for this
+            set</label
           >
           <div id="editor" hidden>
             <p>
               Check that each alternative is plausible and wrong. Suggestions
-              come from other answers in this round.
+              come from other answers in this set.
             </p>
             <input
               aria-label="Wrong answer 1"
@@ -100,7 +122,7 @@
               placeholder="Wrong answer 3"
               id="w3"
             />
-            <button id="suggest">Fill blanks across round</button>
+            <button id="suggest">Fill blanks across set</button>
           </div>
         </fieldset>
         <label
@@ -108,13 +130,13 @@
           ><input id="hint" placeholder="Give players a clue" maxlength="500"
         /></label>
         <section>
-          <button id="delete">Delete question</button>
+          <button id="delete">Delete card</button>
           <div></div>
-          <button class="primary" id="continue">Next question →</button>
+          <button class="primary" id="continue">Next card →</button>
         </section>
       </article>
       <div class="side">
-        <small>PLAYER PREVIEW</small>
+        <small>STUDY PREVIEW</small>
         <div class="preview">
           <section><strong>QuizReady</strong><em id="count"></em></section>
           <img id="thumb" alt="" hidden />
@@ -124,7 +146,7 @@
           <button id="flip">Reveal answer</button>
         </div>
         <section>
-          <h3>Pack check</h3>
+          <h3>Set progress</h3>
           <em id="ready"></em>
         </section>
         <progress id="bar"></progress>
@@ -138,10 +160,10 @@
     </div>
   </main>
   <dialog id="importer">
-    <h2>Import questions</h2>
+    <h2>Import study cards</h2>
     <p>
-      Add photos in bulk, paste spreadsheet rows or open a single-round Studio
-      file. Importing a pack opens it as a separate project.
+      Add pictures or spreadsheet rows to this set. Opening a pack starts a
+      separate project.
     </p>
     <details id="ai">
       <summary>Create with AI · Copy a prompt</summary>
@@ -149,15 +171,10 @@
         >Topic<input id="topic" value="World capitals" maxlength="180"
       /></label>
       <label
-        >Questions<input
-          id="quantity"
-          type="number"
-          min="1"
-          max="100"
-          value="10"
+        >Cards<input id="quantity" type="number" min="1" max="100" value="10"
       /></label>
       <label class="choiceSwitch"
-        ><input type="checkbox" id="aiFour" checked /> Include three wrong
+        ><input type="checkbox" id="aiFour" /> Include three wrong
         answers</label
       >
       <label class="choiceSwitch"
@@ -196,10 +213,10 @@
     </label>
     <p>
       Start with Question and Answer. Optional headers are Wrong1, Wrong2,
-      Wrong3, Hint, Accept and ImageURL. Separate alternate answers in Accept
-      with |. Use the first worksheet in Excel, or paste cells here. After
-      import, select a question and choose a photo. To update existing photos,
-      use Filename, Answer, Question, Hint.
+      Wrong3, Hint, Accept, Explanation, Tags and ImageURL. Separate alternate
+      answers in Accept with |. Use the first worksheet in Excel, or paste cells
+      here. After import, select a card and choose a photo. To update existing
+      photos, use Filename, Answer, Question, Hint.
       <a href="example.csv" download>Download sample CSV</a>
     </p>
     <label class="choiceSwitch"
@@ -220,9 +237,9 @@
     <label>Creator<input id="creator" value="Me" maxlength="80" /></label>
     <p>
       In QuizReady, open My photo packs → Import and select the saved .quizpack
-      file. It contains the questions, answers and embedded photos.
+      file. It contains the study cards, answers and embedded photos.
     </p>
-    <button id="save" class="primary">Download .quizpack</button>
+    <button id="save" class="primary">Save .quizpack</button>
     <button data-close>Close</button>
   </dialog>
   <dialog id="downloads">

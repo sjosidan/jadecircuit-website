@@ -1,6 +1,6 @@
 "use strict";
 const $ = (id) => document.getElementById(id),
-  blank = () => ({ q: "What is shown here?", a: "" });
+  blank = () => ({ q: "", a: "" });
 let cards = structuredClone(example),
   i = 0,
   demo = true,
@@ -12,7 +12,8 @@ const current = () => cards[i],
   valid = (c) =>
     c.q.trim() &&
     c.a.trim() &&
-    validAliases(c) &&
+    (validAliases(c) ||
+      (c.match && c.match.a === c.a && c.match.aliases === c.aliases)) &&
     (!$("multi").checked || fourReady(c)),
   pad = (n) => String(n).padStart(2, "0");
 function change() {
@@ -45,12 +46,17 @@ function reset(data, title) {
 }
 function preview() {
   const c = current();
-  $("prompt").textContent = c.q || "Add your question";
-  $("answer").textContent = reveal ? c.a : c.hint ? "Hint · " + c.hint : "";
+  $("prompt").textContent = c.q || "Add a prompt";
+  $("answer").textContent = reveal
+    ? [c.a, c.explanation, c.extra?.notes].filter(Boolean).join("\n\n")
+    : c.hint
+      ? "Hint · " + c.hint
+      : "";
   $("flip").textContent = reveal ? "Hide answer" : "Reveal answer";
   $("count").textContent = i + 1 + " / " + cards.length;
   $("thumb").hidden = !c.src;
   if (c.src) $("thumb").src = reveal && c.original ? c.original : c.src;
+  window.dispatchEvent(new Event("studyPreview"));
   showChoices($("thumb").parentElement);
   if ($("player").open) {
     const clone = $("thumb").parentElement.cloneNode(true);
@@ -75,9 +81,9 @@ function check() {
     ? "Add a pack title."
     : n === cards.length
       ? cards.some((c) => c.photoMissing)
-        ? "Missing pictures marked ⚠. Add them or export those questions as text."
-        : "All questions are complete. Review before exporting."
-      : "Complete question " +
+        ? "Missing pictures marked ⚠. Add them or export those cards as text."
+        : "All cards in this set are ready."
+      : "Complete card " +
         (cards.findIndex((c) => !valid(c)) + 1) +
         (!validAliases(cards.find((c) => !valid(c)))
           ? " without + or reserved matching directives in alternate answers."
@@ -90,17 +96,19 @@ function render() {
   reveal = false;
   setMask(false);
   const c = current();
-  for (const k of ["q", "a", "hint", "aliases"]) $(k).value = c[k] || "";
+  for (const k of ["q", "a", "hint", "aliases", "explanation", "tags"])
+    $(k).value = c[k] || "";
+  $("image").crossOrigin = "anonymous";
   $("image").hidden = !c.src;
   if (c.src) $("image").src = c.src;
   $("replace").textContent = c.src ? "Replace photo" : "Choose photo";
   $("remove").hidden = $("mask").hidden = !c.src;
   $("undo").hidden = !c.original;
-  $("index").textContent = "QUESTION " + pad(i + 1);
+  $("index").textContent = "CARD " + pad(i + 1);
   $("prev").disabled = i === 0;
   $("next").disabled = i === cards.length - 1;
   $("continue").textContent =
-    i === cards.length - 1 ? "Preview round →" : "Next question →";
+    i === cards.length - 1 ? "Study set →" : "Next card →";
   $("list").replaceChildren(
     ...cards.map((x, j) => {
       const el = document.createElement("button");
@@ -110,6 +118,8 @@ function render() {
         (x.photoMissing ? "⚠ " : "") + (x.a || "Add answer");
       if (x.src) {
         const img = new Image();
+        img.loading = "lazy";
+        img.decoding = "async";
         img.src = x.src;
         el.lastChild.before(img);
       }
@@ -127,8 +137,9 @@ function render() {
     node.offsetLeft - $("list").children[0].offsetLeft - 40;
   preview();
   check();
+  window.dispatchEvent(new Event("editorrender"));
 }
-for (const k of ["q", "a", "hint", "aliases"])
+for (const k of ["q", "a", "hint", "aliases", "explanation", "tags"])
   $(k).oninput = () => {
     current()[k] = $(k).value;
     reveal = false;
@@ -162,7 +173,7 @@ $("add").onclick = () => {
   $("q").select();
 };
 $("delete").onclick = () => {
-  if (confirm("Delete this question?")) {
+  if (confirm("Remove this card from this set?")) {
     cards.splice(i, 1);
     if (!cards.length) cards.push(blank());
     i = Math.min(i, cards.length - 1);
@@ -193,18 +204,36 @@ $("open").onclick = () => {
   $("importer").showModal();
 };
 function append(items) {
-  if (!items.length) throw Error("No questions found.");
+  if (!items.length) throw Error("No cards found.");
+  if (
+    window.packDesktop &&
+    !demo &&
+    cards.length === 1 &&
+    !current().a &&
+    !current().src &&
+    (!current().q || current().q === blank().q)
+  ) {
+    cards = items;
+    i = 0;
+    if (items.some((c) => c.trapAnswers)) $("multi").checked = true;
+    change();
+    render();
+    return;
+  }
   if (
     (demo && !dirty) ||
-    (cards.length === 1 && !current().a && !current().src)
+    (!window.packDesktop &&
+      cards.length === 1 &&
+      !current().a &&
+      !current().src)
   ) {
     const multi = !demo && $("multi").checked;
     const title =
       !demo && $("title").value !== "Untitled pack"
         ? $("title").value
         : items.some((c) => c.src)
-          ? "My picture round"
-          : "My quiz round";
+          ? "My picture set"
+          : "My study pack";
     if (reset(items, title) && multi && !$("multi").checked) {
       $("multi").checked = true;
       fillChoices();
@@ -324,8 +353,8 @@ async function parse(text) {
     );
   const headers = rows[0].map((x) => x.toLowerCase().replace(/[ _-]/g, ""));
   const header =
-    ["question", "q", "filename"].includes(headers[0]) &&
-    ["answer", "a", "correctanswer"].includes(headers[1]);
+    ["question", "q", "front", "filename"].includes(headers[0]) &&
+    ["answer", "a", "back", "correctanswer"].includes(headers[1]);
   const first = header ? headers[0] : "";
   if (header) rows.shift();
   if (!rows.length) throw Error("Add at least one row below the header.");
@@ -359,16 +388,20 @@ async function parse(text) {
             "accept",
             "imageurl",
             "credit",
+            "explanation",
+            "tags",
           ].includes(x),
       ) ||
       rows.some((r) => r.length > columns.length)
     )
       throw Error(
-        "Use Question, Answer, Wrong1, Wrong2, Wrong3, Hint, Accept, ImageURL. Quote any commas inside a CSV field.",
+        "Use Question, Answer, Wrong1, Wrong2, Wrong3, Hint, Accept, ImageURL, Explanation, Tags. Quote any commas inside a CSV field.",
       );
     const withOptions = extras.some((x) => x.startsWith("wrong"));
     const items = rows.map((r) => ({
       aliases: r[columns.indexOf("accept")],
+      explanation: r[columns.indexOf("explanation")],
+      tags: r[columns.indexOf("tags")],
       q: r[0],
       a: r[1],
       hint: r[columns.indexOf("hint")],
@@ -513,7 +546,7 @@ async function downloadPictures(items, urls) {
     " of " +
     total +
     " pictures added. Questions marked ⚠ need a photo. Check the link, size (10 MB maximum) and host permissions, or use Choose photo.";
-  stop.textContent = "Review questions";
+  stop.textContent = "Review cards";
   stop.onclick = () => dialog.close();
   dialog.oncancel = null;
 }
@@ -536,6 +569,7 @@ async function load(files, single) {
           .trim();
         items.push({
           ...blank(),
+          q: "What is shown here?",
           filename: f.name,
           src,
           a: /^(IMG|PXL|DSC|DCIM)?\s*\d+$/i.test(a) ? "" : a,
@@ -544,8 +578,11 @@ async function load(files, single) {
       if (single) {
         const old = current();
         cards[i] = {
+          ...old,
           ...items[0],
-          q: old.q,
+          original: undefined,
+          photoMissing: false,
+          q: old.q || items[0].q,
           a: old.a || items[0].a,
           aliases: old.aliases,
           hint: old.hint,
@@ -577,7 +614,7 @@ function build() {
     media = {},
     id = "studio-" + crypto.randomUUID();
   if (!title || !author || !cards.every(valid))
-    throw Error("Complete the title, creator, questions and answers.");
+    throw Error("Complete the title, creator, prompts and answers.");
   function embed(src, n) {
     if (!src) return;
     const file =
@@ -593,6 +630,11 @@ function build() {
     q: c.q,
     a: c.a,
     accept: acceptSpec(c),
+    explanation: c.explanation?.trim() || undefined,
+    tags: (c.tags || "")
+      .split(",")
+      .map((x) => x.trim())
+      .filter(Boolean),
     hint: c.hint?.trim() || undefined,
     trapAnswers: $("multi").checked
       ? c.trapAnswers.map((x) => x.trim())
@@ -608,7 +650,7 @@ function build() {
       id,
       title,
       author,
-      description: "Personal study round",
+      description: "Personal study set",
       version: 1,
       language: "en",
       tags: [],
@@ -622,6 +664,7 @@ function build() {
   };
 }
 async function readPack(file) {
+  if (window.packDesktop) return window.openStudyFile(file);
   if (file.size > 500 * 1024 * 1024) throw Error("File too large.");
   const doc = JSON.parse(await file.text());
   if (
@@ -632,7 +675,7 @@ async function readPack(file) {
     !doc.sets[0].cards?.length
   )
     throw Error(
-      "Choose a single-round file exported from Pack Studio. Open other packs directly in QuizReady.",
+      "Choose a single-set file exported from Pack Studio. Open other packs directly in QuizReady.",
     );
   function photo(ref) {
     if (!ref) return;
@@ -656,6 +699,8 @@ async function readPack(file) {
       .filter((x) => x !== c.a.trim())
       .join(" | "),
     hint: c.hint,
+    explanation: c.explanation,
+    tags: c.tags?.join(", "),
     trapAnswers: c.trapAnswers,
     filename: c.filename,
     src: photo(c.img),
@@ -666,7 +711,7 @@ async function readPack(file) {
       (c) => c.q?.trim() && c.a?.trim() && (!c.trapAnswers || fourReady(c)),
     )
   )
-    throw Error("Incomplete questions");
+    throw Error("Incomplete cards");
   for (const src of list.flatMap((c) => [c.src, c.original]).filter(Boolean)) {
     const image = new Image();
     image.src = src;
@@ -687,7 +732,7 @@ $("export").onclick = () => {
   if (!$("title").value.trim()) return $("title").focus();
   const photos = cards.filter((c) => c.src).length;
   $("summary").textContent =
-    `${$("title").value} · ${cards.length} question${cards.length === 1 ? "" : "s"} · ` +
+    `${$("title").value} · ${cards.length} card${cards.length === 1 ? "" : "s"} · ` +
     `${photos} photo${photos === 1 ? "" : "s"}. Each export creates a new, independent pack.`;
   $("finish").showModal();
 };
@@ -698,7 +743,7 @@ $("save").onclick = () => {
         type: "application/octet-stream",
       });
     if (blob.size > 500 * 1024 * 1024)
-      throw Error("Split this pack into smaller rounds before exporting.");
+      throw Error("Split this pack into smaller sets before exporting.");
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
     link.download =
