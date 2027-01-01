@@ -26,6 +26,7 @@ async function build() {
     "preload.cjs",
     "storage.cjs",
     "desktop.js",
+    "lists.js",
     "desktop.css",
     "book.js",
     "categories.js",
@@ -54,7 +55,7 @@ async function build() {
       .replace("City skylines", "World capitals")
       .replace(
         "</html>",
-        '<link rel="stylesheet" href="../desktop.css"><script src="../categories.js"></script><script src="../book.js"></script><script src="../desktop.js"></script></html>',
+        '<link rel="stylesheet" href="../desktop.css"><script src="../categories.js"></script><script src="../book.js"></script><script src="../lists.js"></script><script src="../desktop.js"></script></html>',
       ),
   );
   const { name, productName, version, main } = meta;

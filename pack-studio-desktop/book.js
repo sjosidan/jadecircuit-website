@@ -177,6 +177,10 @@ const StudioBook = (() => {
         return ids.get(k);
       };
     if (book.library) {
+      for (const l of book.lists || []) {
+        l.id = uid();
+        for (const e of l.entries) if (e.id) e.id = uid();
+      }
       const topics = new Map(book.topics.map((t) => [t.id, uid()]));
       for (const t of book.topics) t.id = topics.get(t.id);
       for (const s of book.sets) s.topicId = topics.get(s.topicId);
@@ -253,20 +257,24 @@ const StudioBook = (() => {
     }
     if (book.library) {
       const home = new Map();
-      const sets = book.sets.map(({ multi, ...s }) => {
-        if (!s.cardIds.length || !s.title.trim())
-          throw Error("Complete " + s.title);
-        const members = new Set(s.cardIds);
-        for (const k of members) {
-          if (!rows.has(k)) throw Error("Missing study card");
-          if (!home.has(k) || rows.get(k).homeSetId === s.id) home.set(k, s.id);
-        }
-        const filters = s.filters?.map((f) => ({
-          ...f,
-          cardIds: f.cardIds?.filter((k) => members.has(k)),
-        }));
-        return { ...s, filters, section: s.section?.trim() || undefined };
-      });
+      const sets =
+        !cards.length && book.lists?.length
+          ? []
+          : book.sets.map(({ multi, ...s }) => {
+              if (!s.cardIds.length || !s.title.trim())
+                throw Error("Complete " + s.title);
+              const members = new Set(s.cardIds);
+              for (const k of members) {
+                if (!rows.has(k)) throw Error("Missing study card");
+                if (!home.has(k) || rows.get(k).homeSetId === s.id)
+                  home.set(k, s.id);
+              }
+              const filters = s.filters?.map((f) => ({
+                ...f,
+                cardIds: f.cardIds?.filter((k) => members.has(k)),
+              }));
+              return { ...s, filters, section: s.section?.trim() || undefined };
+            });
       const cardsOut = [...rows.values()].map(
         ({ q, a, filename, ...data }) => ({
           ...data,
@@ -277,6 +285,7 @@ const StudioBook = (() => {
       );
       return {
         library: book.library,
+        lists: structuredClone(book.lists || []),
         manifest: {
           kind: "quizready-content-pack",
           formatVersion: 1,

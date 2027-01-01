@@ -104,7 +104,40 @@ function libraries(root) {
         return data;
       }
       const m = JSON.parse(get("manifest.json")),
-        d = JSON.parse(get("drills.json"));
+        lists = entries.has("lists.json") ? JSON.parse(get("lists.json")) : [],
+        onlyLists = !entries.has("drills.json"),
+        d = onlyLists
+          ? {
+              version: 6,
+              categories: [
+                {
+                  id: "general",
+                  title: "General",
+                  color: "#176451",
+                  icon: "🧠",
+                },
+              ],
+              topics: [{ ...B.create().topic, title: m.title }],
+              sets: [],
+              cards: [],
+            }
+          : JSON.parse(get("drills.json"));
+      if (
+        !Array.isArray(lists) ||
+        lists.some(
+          (l) =>
+            !l.id ||
+            !Array.isArray(l.entries) ||
+            !Array.isArray(l.columns) ||
+            !l.columns.length ||
+            l.entries.some(
+              (e) =>
+                !Array.isArray(e.values) ||
+                e.values.length !== l.columns.length,
+            ),
+        )
+      )
+        throw Error("Invalid study lists.");
       if (d.version !== 6 || entries.has("quiz_life.json"))
         throw Error(
           "Select a version 6 study library without Quiz Life history.",
@@ -115,17 +148,21 @@ function libraries(root) {
         m.baseRevision ||
         !m.packId ||
         !Number.isSafeInteger(m.revision) ||
-        !d.sets?.length ||
-        !d.topics?.length ||
-        !d.cards?.length
+        (onlyLists
+          ? !lists.length
+          : !d.sets?.length || !d.topics?.length || !d.cards?.length)
       )
         throw Error(
           "Open a complete library with study cards, not an incremental update.",
         );
-      if (entries.has("lists.json"))
-        fs.writeFileSync(prefix + ".lists", get("lists.json"));
+      if (onlyLists)
+        d.sets.push({
+          ...B.round(m.title || "Study set"),
+          topicId: d.topics[0].id,
+        });
       const book = B.create();
       book.library = id;
+      book.lists = lists;
       book.pack = { id: m.packId, title: m.title, version: m.revision };
       book.categories = d.categories;
       book.topics = d.topics;
@@ -156,6 +193,9 @@ function libraries(root) {
         if (name && !refs.has(name)) throw Error("Missing picture " + name);
         return refs.get(name);
       }
+      for (const l of lists)
+        for (const e of l.entries)
+          if (e.imgReveal) e.imgReveal = src(e.imgReveal);
       const cards = d.cards.map(
         ({
           id,
@@ -271,9 +311,15 @@ function libraries(root) {
         c.img = include(c.img);
         c.imgReveal = include(c.imgReveal);
       }
-      add("drills.json", Buffer.from(JSON.stringify(drills)));
-      if (fs.existsSync(prefix + ".lists"))
-        add("lists.json", fs.readFileSync(prefix + ".lists"));
+      if (drills.cards.length)
+        add("drills.json", Buffer.from(JSON.stringify(drills)));
+      if (doc.lists?.length) {
+        for (const l of doc.lists)
+          for (const e of l.entries)
+            if (e.imgReveal) e.imgReveal = include(e.imgReveal);
+        add("lists.json", Buffer.from(JSON.stringify(doc.lists)));
+      } else if (!drills.cards.length)
+        throw Error("Add a list or study card first.");
       add("manifest.json", Buffer.from(JSON.stringify(manifest)));
       zip.end();
       if (!finished) throw Error("Incomplete export");

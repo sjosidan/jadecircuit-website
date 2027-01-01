@@ -418,3 +418,207 @@ article textarea {
     padding: 8px 6px;
   }
 }
+
+#listStudio {
+  padding: 0;
+  width: min(1480px, 97vw);
+  height: 94vh;
+  max-height: 94vh;
+  background: var(--bg);
+  color: var(--ink);
+  overflow: hidden;
+  border-radius: 16px;
+}
+#listStudio[open] {
+  display: flex;
+  flex-direction: column;
+}
+.lsBar {
+  padding: 14px 20px;
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+#lsPack {
+  color: var(--muted);
+  max-width: 50%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  margin-right: auto;
+}
+#lsStatus {
+  font-size: 12px;
+  color: var(--green);
+}
+.lsSplit {
+  display: grid;
+  grid-template-columns: clamp(205px, 22%, 310px) minmax(0, 1fr);
+  min-height: 0;
+  flex: 1;
+}
+.lsNav,
+#lsEdit {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 18px;
+}
+.lsNav {
+  background: white;
+  border-right: 1px solid var(--line);
+  padding: 16px 12px;
+}
+.lsNav small {
+  color: var(--muted);
+}
+#lsItems {
+  overflow: auto;
+  min-height: 0;
+}
+#lsItems button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  padding: 10px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+#lsItems small {
+  display: block;
+  letter-spacing: 0.5px;
+  font-weight: 400;
+  margin-top: 4px;
+}
+#lsItems .picked {
+  background: #dcf1e8;
+  box-shadow: inset 3px 0 var(--green);
+}
+#lsEmpty {
+  margin: auto;
+  text-align: center;
+}
+#lsEdit {
+  overflow: auto;
+}
+#lsEdit label {
+  display: block;
+  flex: 1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  min-width: 0;
+}
+#lsEdit > label {
+  flex: none;
+}
+#lsEdit label input,
+#lsEdit label select {
+  display: block;
+  margin: 4px 0 0;
+  width: 100%;
+  height: 38px;
+  color: var(--ink);
+  font-weight: 400;
+}
+#lsEdit section {
+  align-items: flex-end;
+}
+#lsEdit section > label:first-child {
+  flex: 1.6;
+}
+#lsEdit #lsNumber {
+  flex: 0 0 84px;
+}
+#lsDelete,
+.warn {
+  color: #ac412f;
+}
+#lsEdit .lsTools {
+  align-items: center;
+}
+#lsTable {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: auto;
+  flex: 1;
+  min-height: 160px;
+  background: white;
+}
+#lsTable table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+}
+#lsTable th {
+  position: sticky;
+  top: 0;
+  background: #f3f7f6;
+  text-align: left;
+  z-index: 1;
+}
+#lsTable th,
+#lsTable td {
+  padding: 5px 7px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+#lsTable td:first-child {
+  text-align: center;
+  color: var(--muted);
+}
+#lsTable input {
+  width: 100%;
+  min-width: 122px;
+  border-color: transparent;
+  background: transparent;
+  padding: 6px;
+  font-size: 14px;
+}
+#lsTable th input {
+  font-weight: 650;
+}
+#lsTable input:hover,
+#lsTable input:focus {
+  border-color: #abcac0;
+  background: white;
+}
+#lsTable .answerCell {
+  background: #e6f6ee;
+}
+#lsTable th.answerCell {
+  background: #cceadc;
+}
+#lsTable button {
+  padding: 4px 7px;
+  margin: 1px;
+}
+#lsTable td:last-child {
+  width: 110px;
+}
+#lsHelp {
+  margin: 0;
+  min-height: 20px;
+  font-size: 13px;
+}
+#lsPaste textarea {
+  width: 100%;
+  display: block;
+  margin: 12px 0;
+}
+#lsPaste input[type="file"] {
+  width: 100%;
+}
+#lsPaste label {
+  display: block;
+  margin-bottom: 12px;
+}
+#lsPaste input[type="checkbox"] {
+  width: auto;
+}
+#studyLists {
+  white-space: nowrap;
+  color: var(--green);
+}

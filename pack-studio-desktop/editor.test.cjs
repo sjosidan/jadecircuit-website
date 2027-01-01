@@ -47,6 +47,7 @@ function setup(t) {
       source + "anki.js",
       "categories.js",
       "book.js",
+      "lists.js",
       "desktop.js",
     ])
       run(fs.readFileSync(f, "utf8"));
@@ -121,6 +122,17 @@ test(
     await a.w.openStudyFile(new Blob(["PK"]));
     assert.equal(a.el("category").options.length, 11);
     assert.equal(db.list()[0].count, 24232);
+    const original = db.load(db.list()[0].id).book.lists;
+    assert.equal(original.length, 386);
+    a.click("studyLists");
+    assert.equal(a.el("lsItems").children.length, 386);
+    a.input("lsFilter", "geography");
+    assert.equal(a.el("lsItems").children.length, 108);
+    a.input("lsQuery", "Montgomery");
+    assert.ok(a.el("lsItems").children.length > 0);
+    a.input("lsTitle", "State capitals (edited)");
+    a.input("lsAccept-0", "Montgomery | Montgomery AL");
+    a.click("lsDone");
     const before = a.el("q").value;
     const tags = new Map(
       db.load(db.list()[0].id).cards.map((c) => [c.id, c.originalTags]),
@@ -135,6 +147,9 @@ test(
     assert.equal(b.el("finish").open, false);
     const d = await archive.ingest(output);
     assert.equal(d.book.pack.version, 71);
+    original[0].title = "State capitals (edited)";
+    original[0].entries[0].accept = "Montgomery | Montgomery AL";
+    assert.deepEqual(d.book.lists, original);
     for (const c of d.cards)
       assert.equal(
         JSON.stringify(c.originalTags),
@@ -150,3 +165,86 @@ test(
     assert.ok(archive.picture(d.cards.find((c) => c.src).src).data.length);
   },
 );
+test("list-only spreadsheet, answer selection, autosave, reopen and revision", async (t) => {
+  const { boot, archive, output, db } = setup(t);
+  const a = boot();
+  a.click("libraryNew");
+  a.input("packName", "Nordic lists");
+  a.input("startType", "lists");
+  a.click("make");
+  assert.equal(a.el("listStudio").open, true);
+  a.input("lsTitle", "Capitals");
+  a.input("lsPrompt", "Name the capitals.");
+  a.click("lsImport");
+  a.input(
+    "lsData",
+    "Country\tCapital\nSweden\tStockholm\nNorway\tOslo\nDenmark\tCopenhagen",
+  );
+  a.el("lsHeader").checked = true;
+  a.click("lsAppend");
+  assert.equal(a.el("lsAnswer").value, "1");
+  a.input("lsGoal", "some");
+  a.input("lsTarget", "2");
+  a.input("lsAccept-2", "Copenhagen | København");
+  a.click("lsCopy");
+  a.click("lsDelete");
+  a.click("lsDone");
+  const b = boot();
+  b.click("export");
+  b.click("save");
+  const one = await archive.ingest(output);
+  assert.equal(one.cards.length, 0);
+  const [list] = one.book.lists;
+  assert.equal(list.entries[2].accept, "Copenhagen | København");
+  assert.equal(list.target, 2);
+  assert.deepEqual(list.columns, ["Country", "Capital"]);
+  b.click("studyLists");
+  b.input("lsCell-2-1", "København");
+  b.click("lsDone");
+  b.click("export");
+  b.click("save");
+  const two = await archive.ingest(output);
+  assert.equal(two.book.pack.version, 2);
+  assert.equal(two.book.lists[0].id, list.id);
+  assert.equal(two.book.lists[0].entries[2].values[1], "København");
+  assert.equal(db.list()[0].listCount, 1);
+});
+test("edit a mixed library, change columns and rows and reject impossible targets", async (t) => {
+  const { boot, archive, output } = setup(t);
+  const a = boot();
+  a.click("libraryNew");
+  a.input("packName", "Music");
+  a.click("make");
+  a.input("q", "Band?");
+  a.input("a", "ABBA");
+  a.click("studyLists");
+  a.click("lsNew");
+  a.input("lsTitle", "Members");
+  a.input("lsPrompt", "Name the members");
+  a.input("lsTopic", "music");
+  a.input("lsTags", "band, seventies");
+  a.input("lsCell-0-0", "Agnetha");
+  a.click("lsColumn");
+  a.input("lsCell-0-1", "Fältskog");
+  a.input("lsAnswer", "1");
+  a.click("lsAdd");
+  a.input("lsCell-1-0", "Björn");
+  a.input("lsCell-1-1", "Ulvaeus");
+  a.el("lsBody").querySelector('button[title="Move down"]').click();
+  a.input("lsGoal", "some");
+  a.input("lsTarget", "3");
+  a.click("lsDone");
+  a.el("export").click();
+  assert.match(a.errors.pop(), /target/);
+  a.input("lsGoal", "all");
+  a.click("lsDone");
+  a.click("export");
+  a.click("save");
+  const doc = await archive.ingest(output);
+  assert.equal(doc.cards.length, 1);
+  const [l] = doc.book.lists;
+  assert.equal(l.topic, "music");
+  assert.equal(l.target, 2);
+  assert.equal(l.entries[0].accept, "Ulvaeus");
+  assert.deepEqual(l.tags, ["band", "seventies"]);
+});

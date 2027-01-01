@@ -66,3 +66,20 @@ test("named checkpoints retain earlier work through many saves and archiving", (
   assert.equal(db.history(doc.id)[0].note, "Before edits");
   assert.equal(db.load(doc.id, key).title, "Test");
 });
+test("1.1 list sidecars migrate into snapshots and deleted lists stay deleted", (t) => {
+  const { root, db, doc } = setup(t);
+  const key = randomUUID();
+  doc.book = { library: key, assets: {} };
+  fs.mkdirSync(path.join(root, "libraries"));
+  const old = [{ id: "original", entries: [] }];
+  fs.writeFileSync(
+    path.join(root, "libraries", key + ".lists"),
+    JSON.stringify(old),
+  );
+  db.save(doc);
+  const loaded = db.load(doc.id);
+  assert.deepEqual(loaded.book.lists, old);
+  loaded.book.lists = [];
+  db.save(loaded);
+  assert.deepEqual(db.load(doc.id).book.lists, []);
+});

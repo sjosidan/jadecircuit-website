@@ -93,6 +93,29 @@ function store(root) {
       typeof previous === "string"
         ? JSON.parse(fs.readFileSync(versionFile(id, previous), "utf8"))
         : read(id, previous);
+    // Studio 1.1 stored the original lists outside its draft snapshots.
+    if (
+      data.book?.library &&
+      !data.book.lists &&
+      idPattern.test(data.book.library)
+    ) {
+      const sidecar = path.join(
+        root,
+        "libraries",
+        data.book.library + ".lists",
+      );
+      if (fs.existsSync(sidecar)) {
+        data.book.lists = JSON.parse(fs.readFileSync(sidecar, "utf8"));
+        for (const l of data.book.lists)
+          for (const e of l.entries)
+            if (e.imgReveal)
+              e.imgReveal =
+                "qrmedia://" +
+                data.book.library +
+                "/" +
+                e.imgReveal.replace(/^media\//, "");
+      }
+    }
     if (data.blocks)
       data.cards = data.blocks.flatMap((key) =>
         JSON.parse(fs.readFileSync(image(key), "utf8")),
@@ -157,9 +180,16 @@ function store(root) {
               ),
             ],
             rounds: d.book?.sets.length || 1,
+            listCount: d.book?.lists?.length || 0,
             archived: !!d.archived,
             creator: d.creator,
             searchText: [
+              ...(d.book?.lists || []).flatMap((l) => [
+                l.title,
+                l.prompt,
+                l.topic,
+                ...(l.tags || []),
+              ]),
               ...(d.book?.topics?.map((t) => t.title) || []),
               ...(d.book?.sets.map((s) => s.title) || []),
               ...d.cards.flatMap((c) => [c.q, c.a, c.tags, c.explanation]),

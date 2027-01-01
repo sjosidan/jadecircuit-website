@@ -71,7 +71,7 @@
     '<button id="up" title="Move card up">↑</button><button id="down" title="Move card down">↓</button><button id="copyQuestion">Duplicate</button>',
   );
   $("storageNote").textContent =
-    "Export a study pack to share these sets with friends. Your draft and version history stay on this computer.";
+    "Export a study pack to share sets and lists with friends. Your draft and version history stay on this computer.";
   after("storageNote", '<button id="clone">Duplicate pack</button>');
   document.body.insertAdjacentHTML(
     "beforeend",
@@ -96,7 +96,7 @@
   after("addRound", '<button id="newTopic">＋ Topic</button>');
   document.body.insertAdjacentHTML(
     "beforeend",
-    '<dialog id="create"><h2 id="createTitle">New study pack</h2><label id="packNameLabel">Pack title<input id="packName" maxlength="70" placeholder="World geography"></label><label>Category<select id="newCategory"></select></label><label>Topic<input id="newTopicName" maxlength="90" placeholder="European capitals"></label><label>Subcategory<input id="newSection" list="suggestions" placeholder="Choose or type a name"><datalist id="suggestions"></datalist></label><label>First study set<input id="newSet" maxlength="90" placeholder="Northern Europe"></label><section><div></div><button id="cancelCreate">Cancel</button><button class="primary" id="make">Create pack</button></section></dialog><dialog id="locate"><section><h2>Find a study card</h2><div></div><button id="closeFind">Close</button></section><input type="search" id="query" placeholder="Search all sets by prompt, answer, explanation or tag"><div id="matches"></div></dialog>',
+    '<dialog id="create"><h2 id="createTitle">New study pack</h2><label id="packNameLabel">Pack title<input id="packName" maxlength="70" placeholder="World geography"></label><label>Category<select id="newCategory"></select></label><label id="startWith">Start with<select id="startType"><option value="cards">Study cards</option><option value="lists">A study list</option></select></label><label>Topic<input id="newTopicName" maxlength="90" placeholder="European capitals"></label><label>Subcategory<input id="newSection" list="suggestions" placeholder="Choose or type a name"><datalist id="suggestions"></datalist></label><label>First study set<input id="newSet" maxlength="90" placeholder="Northern Europe"></label><section><div></div><button id="cancelCreate">Cancel</button><button class="primary" id="make">Create pack</button></section></dialog><dialog id="locate"><section><h2>Find a study card</h2><div></div><button id="closeFind">Close</button></section><input type="search" id="query" placeholder="Search all sets by prompt, answer, explanation or tag"><div id="matches"></div></dialog>',
   );
   after("clone", '<button id="locateCard">Find across sets</button>');
   $("closeFind").onclick = () => $("locate").close();
@@ -142,6 +142,13 @@
   };
   function createForm(adding) {
     $("packNameLabel").hidden = adding;
+    $("startWith").hidden = adding;
+    $("startType").value = "cards";
+    $("startType").onchange = () => {
+      for (const k of ["newTopicName", "newSection", "newSet"])
+        $(k).closest("label").hidden = $("startType").value === "lists";
+    };
+    $("startType").onchange();
     $("createTitle").textContent = adding ? "New topic" : "New study pack";
     $("make").textContent = adding ? "Add topic" : "Create pack";
     choices(
@@ -208,7 +215,10 @@
         sync();
         mustSave(true);
         $("create").close();
-        $("q").focus();
+        if (!adding && $("startType").value === "lists") {
+          $("studyLists").click();
+          $("lsNew").click();
+        } else $("q").focus();
       });
     $("create").showModal();
     $(adding ? "newTopicName" : "packName").focus();
@@ -226,7 +236,20 @@
     const used = new Set(book.sets.flatMap((x) => x.cardIds));
     for (const key of all.keys()) if (!used.has(key)) all.delete(key);
   }
+  const lists = studyLists({
+    getBook: () => book,
+    tag,
+    act,
+    choices,
+    categories,
+    uid,
+    schedule,
+    mustSave,
+    checkpoint,
+    guard,
+  });
   function version() {
+    lists.refresh();
     $("revision").textContent = book.pack.version
       ? "v" + book.pack.version + " · draft"
       : "New draft";
@@ -555,7 +578,12 @@
           ),
           tag(
             "p",
-            x.rounds + " sets · " + x.count + " cards · " + date(x.modified),
+            x.rounds +
+              " sets · " +
+              x.count +
+              " cards · " +
+              (x.listCount ? x.listCount + " lists · " : "") +
+              date(x.modified),
           ),
         );
         row.append(body, tag("em", x.revision ? "v" + x.revision : "Draft"));
@@ -814,37 +842,61 @@
         alert(err.message);
       }
   };
+  function onlyLists() {
+    if (!book.lists?.length || all.size !== 1 || book.sets.length !== 1)
+      return false;
+    const c = all.values().next().value;
+    return ![
+      c.q,
+      c.a,
+      c.src,
+      c.original,
+      c.tags,
+      c.explanation,
+      c.hint,
+      c.aliases,
+      c.trapAnswers?.join(""),
+      c.extra?.audio,
+    ].some(Boolean);
+  }
   $("export").onclick = () =>
     guard(() => {
       mustSave(true);
-      for (const [j, s] of book.sets.entries()) {
-        const index = s.cardIds.findIndex((key) => {
-          const c = all.get(key);
-          return (
-            !c.q.trim() ||
-            !c.a.trim() ||
-            (!(c.match && c.match.a === c.a && c.match.aliases === c.aliases) &&
-              !validAliases(c)) ||
-            (s.multi && !fourReady(c))
-          );
-        });
-        if (index >= 0 || !s.cardIds.length) {
-          focusRound(j, Math.max(0, index));
-          return alert(
-            "Complete the highlighted card in " +
-              s.title +
-              " before exporting.",
-          );
+      if (!lists.validate()) return;
+      if (!onlyLists())
+        for (const [j, s] of book.sets.entries()) {
+          const index = s.cardIds.findIndex((key) => {
+            const c = all.get(key);
+            return (
+              !c.q.trim() ||
+              !c.a.trim() ||
+              (!(
+                c.match &&
+                c.match.a === c.a &&
+                c.match.aliases === c.aliases
+              ) &&
+                !validAliases(c)) ||
+              (s.multi && !fourReady(c))
+            );
+          });
+          if (index >= 0 || !s.cardIds.length) {
+            focusRound(j, Math.max(0, index));
+            return alert(
+              "Complete the highlighted card in " +
+                s.title +
+                " before exporting.",
+            );
+          }
         }
-      }
       if (!$("title").value.trim()) return $("title").focus();
       $("summary").textContent =
         $("title").value +
         " · " +
-        book.sets.length +
-        " sets · " +
-        all.size +
-        " cards · Version " +
+        (onlyLists()
+          ? ""
+          : book.sets.length + " sets · " + all.size + " cards · ") +
+        (book.lists?.length || 0) +
+        " lists · Version " +
         (book.pack.version + 1) +
         ". " +
         (book.pack.version
@@ -857,7 +909,7 @@
       mustSave();
       const doc = B.toFile(
         book,
-        [...all.values()],
+        onlyLists() ? [] : [...all.values()],
         $("title").value,
         $("creator").value,
         book.pack.version + 1,

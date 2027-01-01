@@ -316,12 +316,12 @@ img.onpointerup = (e) => {
   change();
   render();
 };
-async function parse(text) {
+function readTable(text, separator) {
   text = text
     .trim()
     .replace(/^\x60{3}(?:csv|tsv|text)?\s*\n/i, "")
     .replace(/\n\x60{3}\s*$/, "");
-  const sep = text.split(/\r?\n/)[0].includes("\t") ? "\t" : ",";
+  const sep = separator || (text.split(/\r?\n/)[0].includes("\t") ? "\t" : ",");
   const rows = [];
   let row = [],
     s = "",
@@ -343,11 +343,12 @@ async function parse(text) {
       }
     } else s += ch;
   }
-  if (
-    quoted ||
-    !rows.length ||
-    rows.some((x) => x.length < 2 || !x[0] || !x[1])
-  )
+  if (quoted) throw Error("Check for unmatched quotes.");
+  return rows;
+}
+async function parse(text) {
+  const rows = readTable(text);
+  if (!rows.length || rows.some((x) => x.length < 2 || !x[0] || !x[1]))
     throw Error(
       "Check each row has at least two columns and no unmatched quotes.",
     );
