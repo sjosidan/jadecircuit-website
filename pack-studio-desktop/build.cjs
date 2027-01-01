@@ -29,6 +29,11 @@ async function build() {
     "lists.js",
     "catalog.cjs",
     "host.js",
+    "print.cjs",
+    "weekly.cjs",
+    "power-template.js",
+    "weekly-ui.js",
+    "paper.js",
     "night.js",
     "projector.js",
     "finder.js",
@@ -70,7 +75,7 @@ async function build() {
       .replace("City skylines", "World capitals")
       .replace(
         "</html>",
-        '<link rel="stylesheet" href="../desktop.css"><script src="../categories.js"></script><script src="../book.js"></script><script src="../lists.js"></script><link rel="stylesheet" href="../workspace.css"><script src="../pptxgen.bundle.js"></script><script src="../night.js"></script><script src="../projector.js"></script><script src="../finder.js"></script><script src="../host.js"></script><script src="../grid-editor.js"></script><script src="../desktop.js"></script></html>',
+        '<link rel="stylesheet" href="../desktop.css"><script src="../categories.js"></script><script src="../book.js"></script><script src="../lists.js"></script><link rel="stylesheet" href="../workspace.css"><script src="../pptxgen.bundle.js"></script><script src="../paper.js"></script><script src="../weekly-ui.js"></script><script src="../night.js"></script><script src="../power-template.js"></script><script src="../projector.js"></script><script src="../finder.js"></script><script src="../host.js"></script><script src="../grid-editor.js"></script><script src="../desktop.js"></script></html>',
       ),
   );
   const { name, productName, version, main } = meta;

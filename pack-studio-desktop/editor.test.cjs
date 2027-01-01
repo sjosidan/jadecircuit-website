@@ -23,6 +23,8 @@ function setup(t) {
       errors = [];
     w.alert = (msg) => errors.push(msg);
     w.confirm = () => true;
+    w.TextEncoder = TextEncoder;
+    w.TextDecoder = TextDecoder;
     w.structuredClone = structuredClone;
     w.HTMLDialogElement.prototype.showModal = function () {
       this.open = true;
@@ -48,7 +50,10 @@ function setup(t) {
       "categories.js",
       "book.js",
       "lists.js",
+      "paper.js",
+      "weekly-ui.js",
       "night.js",
+      "power-template.js",
       "projector.js",
       "finder.js",
       "host.js",
@@ -168,6 +173,30 @@ test(
     await a.w.openStudyFile(new Blob(["PK"]));
     assert.equal(a.el("category").options.length, 11);
     assert.equal(db.list()[0].count, 24232);
+    const sourceId = db.list()[0].id,
+      Night = require("./night.js");
+    const rules = ["single", "grid", "choices", "single", "single"].map(
+      (layout, i) => ({ name: "Round " + (i + 1), count: 10, layout }),
+    );
+    const seen = new Set();
+    for (let i = 1; i <= 4; i++) {
+      const night = Night.create();
+      const draws = db.generate("Weekly pub", rules, [sourceId]);
+      night.rounds = draws.map((questions, j) => ({ ...rules[j], questions }));
+      for (const c of draws.flat()) {
+        assert.ok(!seen.has(c.cid));
+        seen.add(c.cid);
+        assert.ok(!c.src || archive.picture(c.src).data.length > 0);
+      }
+      db.saveNight(night);
+      assert.deepEqual(db.repeats("Weekly pub", night.id), []);
+      db.markHosted(
+        night.id,
+        "Weekly pub",
+        "2027-01-" + String(i * 7).padStart(2, "0"),
+      );
+    }
+    assert.equal(seen.size, 200);
     const original = db.load(db.list()[0].id).book.lists;
     assert.equal(original.length, 386);
     a.click("studyLists");

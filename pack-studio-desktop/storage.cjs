@@ -218,10 +218,14 @@ function store(root) {
     return indices.get(id);
   }
   function search(ids, opts) {
-    return catalog.query(ids.map(indexed), opts);
+    return catalog.query(ids.map(indexed), {
+      ...opts,
+      prior: opts.venue ? venues.used(opts.venue) : undefined,
+    });
   }
   function selectQuestions(id, key) {
     const rows = catalog.questions(indexed(id).d, key);
+    for (const row of rows) row.sourceKeys = require("./weekly.cjs").keys(row);
     for (const c of rows)
       for (const k of ["src", "original"])
         if (c[k] && !c[k].startsWith("qrmedia://"))
@@ -332,15 +336,28 @@ function store(root) {
       .filter((n) => n.endsWith(".json") && idPattern.test(n.slice(0, -5)))
       .flatMap((n) => {
         try {
-          const { id, title, updated } = readNight(n.slice(0, -5));
-          return [{ id, title, updated }];
+          const { id, title, updated, venue, date } = readNight(n.slice(0, -5));
+          return [{ id, title, updated, venue, date }];
         } catch {
           return [];
         }
       })
       .sort((a, b) => b.updated - a.updated);
   }
+  const historyFile = path.join(root, "hosted.json");
+  const { used, ...api } = require("./weekly.cjs").weekly({
+    indexed,
+    selectQuestions,
+    readNight,
+    read: () =>
+      fs.existsSync(historyFile)
+        ? JSON.parse(fs.readFileSync(historyFile, "utf8"))
+        : [],
+    write: (entries) => atomic(historyFile, JSON.stringify(entries)),
+  });
+  const venues = { used };
   return {
+    ...api,
     block,
     save,
     load,

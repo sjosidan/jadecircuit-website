@@ -118,12 +118,18 @@ else {
       return lib.ingest(file);
     });
 
+    ipcMain.handle("sheet-pdf", (event, model) => {
+      if (event.sender !== win.webContents || event.senderFrame.url !== home)
+        throw Error("Invalid print request.");
+      return require("./print.cjs")(model);
+    });
     let lastExport;
     drafts.showExport = () => {
       if (lastExport) shell.showItemInFolder(lastExport);
     };
     drafts.deliver = (name, ext, content) => {
       const labels = {
+        pdf: "Printable team sheet",
         zip: "Quiz night host kit",
         pptx: "PowerPoint",
         csv: "CSV spreadsheet",
@@ -146,7 +152,7 @@ else {
         throw Error("Use a ." + ext + " file.");
       store.atomic(
         dest,
-        ["pptx", "zip"].includes(ext)
+        ["pdf", "pptx", "zip"].includes(ext)
           ? Buffer.from(content, "base64")
           : content,
       );

@@ -39,24 +39,29 @@ fs.writeFileSync(
     .replace("</html>", '<script src="../scenario.js"></script></html>'),
 );
 fs.copyFileSync("scenario.js", file("scenario.js"));
+ipcMain.handle("sheet-pdf", (_, model) => require("./print.cjs")(model));
 data.deliver = (name, ext, body) => {
   const filename =
-    (name === "General regression"
-      ? "general"
-      : name.startsWith("Layouts")
-        ? "layouts"
-        : name.includes("Players")
-          ? "players"
-          : name.includes("Teams")
-            ? "teams"
-            : "host") +
+    (name.endsWith("Weekly template")
+      ? "weekly-template"
+      : ["A4", "Letter"].includes(name)
+        ? name
+        : name === "General regression"
+          ? "general"
+          : name.startsWith("Layouts")
+            ? "layouts"
+            : name.includes("Players")
+              ? "players"
+              : name.includes("Teams")
+                ? "teams"
+                : "host") +
     "." +
     ext;
-  if (!["quiz", "html", "csv", "pptx", "json", "zip"].includes(ext))
+  if (!["pdf", "quiz", "html", "csv", "pptx", "json", "zip"].includes(ext))
     throw Error("Unexpected output");
   fs.writeFileSync(
     file(filename),
-    ["pptx", "zip"].includes(ext) ? Buffer.from(body, "base64") : body,
+    ["pdf", "pptx", "zip"].includes(ext) ? Buffer.from(body, "base64") : body,
   );
   return filename;
 };
@@ -69,6 +74,10 @@ ipcMain.on("draft", (e, method, ...args) => {
 });
 let win;
 ipcMain.handle("check", async (e, name, width, height) => {
+  if (name === "office")
+    return process.env.STUDIO_OFFICE
+      ? fs.readFileSync(process.env.STUDIO_OFFICE)
+      : null;
   if (name === "fixture") {
     if (!fixture) return null;
     const doc = await archive.ingest(fixture),
@@ -117,6 +126,7 @@ ipcMain.handle("check", async (e, name, width, height) => {
       "Questions.csv",
       "Slides.pptx",
       "Team sheet.html",
+      "Team sheet.pdf",
       "Template.json",
     ]);
     const decode = (name) => Buffer.from(kit[name]).toString();
@@ -133,6 +143,7 @@ ipcMain.handle("check", async (e, name, width, height) => {
         .map(([, b]) => Buffer.from(b).toString())
         .join("");
     assert.ok(xml("host").includes("Stockholm"));
+    assert.ok(!/Stockholm|Oslo|Helsinki/.test(xml("weekly-template")));
     assert.ok(!/Stockholm|Oslo|Helsinki/.test(xml("players")));
     assert.ok(xml("layouts").includes("D. "));
     if (fixture) {
@@ -162,7 +173,9 @@ ipcMain.handle("check", async (e, name, width, height) => {
   if (!/^[a-z-]+$/.test(name)) throw Error(name);
   if (width) win.setContentSize(width, height);
   await new Promise((r) => setTimeout(r, 320));
-  const img = await win.webContents.capturePage();
+  const img = await win.webContents.capturePage(undefined, {
+    stayHidden: true,
+  });
   fs.writeFileSync(file(name + ".png"), img.toPNG());
   console.log(name);
 });

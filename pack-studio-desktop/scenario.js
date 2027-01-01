@@ -86,7 +86,9 @@
     click("nhExit");
     for (const format of [
       "quiz",
+      "formatPPT",
       "key",
+      "pdf",
       "sheet",
       "csv",
       "pptx",
@@ -103,6 +105,82 @@
     input("nhFormat", "pptx");
     await $("nhExport").onclick();
     click("dismissReceipt");
+    click("weekly");
+    input("weekVenue", "Sample Pub");
+    click("weekHosted");
+    await check("weekly", 1000, 790);
+    input("weekVenue", "Different venue");
+    const filters = $("weekRules").querySelectorAll("input[type=number]");
+    filters[0].value = "2";
+    filters[1].value = "1";
+    click("weekGenerate");
+    if ($("weekPanel").open || $("nhProjects").options.length < 2)
+      throw Error("Weekly generation failed");
+    const paperNight = Night.create("Weekly Pub Quiz");
+    paperNight.venue = "Sample Pub";
+    paperNight.rounds = [
+      "Warm-up",
+      "Music",
+      "Pictures",
+      "History",
+      "Finale",
+    ].map((name) => ({
+      name,
+      questions: Array.from({ length: 10 }, () => ({
+        q: "SECRET QUESTION",
+        a: "PRIVATE KEY",
+      })),
+    }));
+    for (const stock of ["A4", "Letter"]) {
+      paperNight.stock = stock;
+      window.packDesktop.deliver(
+        stock,
+        "pdf",
+        await window.packDesktop.printSheet(TeamPaper.model(paperNight)),
+      );
+    }
+    const fromOffice = await check("office");
+    if (fromOffice) {
+      const reopened = PowerTemplate.read(fromOffice);
+      if (
+        reopened.rounds[0].name !== "Geography edited" ||
+        reopened.rounds[0].recipe.count !== 3 ||
+        !reopened.rounds[1].background
+      )
+        throw Error(
+          "PowerPoint changes missing " +
+            JSON.stringify([
+              reopened.rounds[0].name,
+              reopened.rounds[0].recipe,
+              !!reopened.rounds[1].background,
+            ]),
+        );
+    }
+    const baseN = Night.create("Weekly brand");
+    baseN.rounds[0].recipe = { count: 7, term: "geography" };
+    baseN.rounds[0].info = "One point per city";
+    baseN.rounds[0].background = await new Promise((resolve) => {
+      const f = new FileReader();
+      f.onload = () => resolve(f.result);
+      f.readAsDataURL(blob);
+    });
+    const encoded = await PowerTemplate.write(baseN);
+    const loaded = PowerTemplate.read(
+      Uint8Array.from(atob(encoded), (s) => s.charCodeAt(0)),
+    );
+    if (
+      loaded.rounds[0].recipe.count !== 7 ||
+      loaded.rounds[0].background !== baseN.rounds[0].background ||
+      loaded.rounds[0].info !== "One point per city"
+    )
+      throw Error(
+        "Template reopening failed " +
+          JSON.stringify([
+            loaded.rounds[0].recipe,
+            loaded.rounds[0].info,
+            !!loaded.rounds[0].background,
+          ]),
+      );
     const layouts = Night.create("Layouts");
     layouts.rounds[0].layout = "grid";
     const src = await new Promise((resolve) => {

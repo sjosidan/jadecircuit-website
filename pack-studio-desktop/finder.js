@@ -12,7 +12,8 @@ function makeFinder({
   const panel = $("locate");
   panel.innerHTML =
     '<section><h2 id="findHeading">Search study library</h2><div></div><button id="makeSelection">Select for a new pack</button><button id="closeFind">Close</button></section><input type="search" id="query" placeholder="Search questions, answers, tags, lists or topics" aria-label="Search library"><section class="facets"><select id="findPack" aria-label="Pack"></select><select id="findKind" aria-label="Content"><option value="">Cards and lists</option><option value="cards">All cards</option><option value="picture">Picture cards</option><option value="card">Text cards</option><option value="list">Lists</option></select><select id="findCat" aria-label="Category"></select><select id="findTopic" aria-label="Topic"></select><select id="findSub" aria-label="Subcategory"></select><select id="findSet" aria-label="Set or list"></select></section><section class="matchBar"><strong id="foundCount" role="status"></strong><div></div><label id="hideUsedLabel"><input id="hideUsed" type="checkbox"> Hide used cards</label><button id="reviewPicks">Review</button><button id="findPrev">← Previous</button><button id="findNext">Next →</button></section><div id="matches"></div><section id="findBatch"><input id="selectionName" placeholder="New pack name" aria-label="New pack name" maxlength="70"><label>Random cards <input type="number" min="1" max="100" value="10" id="sampleSize"></label><button id="sample">Pick from results</button><div></div><button id="addSelection" class="primary">Add selected</button></section>';
-  let reviewing = false,
+  let venue = "",
+    reviewing = false,
     used = [],
     assembling = false,
     packs = [],
@@ -44,6 +45,7 @@ function makeFinder({
     const ids = $("findPack").value ? [$("findPack").value] : packs;
     query = {
       used: $("hideUsed").checked ? used : [],
+      venue: $("hideUsed").checked ? venue : "",
       term: $("query").value,
       kind: $("findKind").value,
       category: $("findCat").value,
@@ -248,11 +250,12 @@ function makeFinder({
   };
   $("closeFind").onclick = () => panel.close();
   panel.onclose = () => clearTimeout(timer);
-  return function open(onAdd, prior = [], layout) {
+  return function open(onAdd, prior = [], layout, place = "") {
+    venue = place;
     reviewing = false;
     used = prior;
-    $("hideUsedLabel").hidden = !prior.length;
-    $("hideUsed").checked = !!prior.length;
+    $("hideUsedLabel").hidden = !prior.length && !venue;
+    $("hideUsed").checked = !!prior.length || !!venue;
     prepare();
     assembling = false;
     $("selectionName").hidden = true;

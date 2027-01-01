@@ -8,6 +8,72 @@ header #locateCard {
   color: white;
   background: #234942;
 }
+#weekPanel {
+  width: min(960px, 96vw);
+  max-width: 96vw;
+  max-height: 94vh;
+  overflow: auto;
+}
+#weekPanel label,
+#paperSettings label {
+  display: grid;
+  gap: 6px;
+  flex: 1;
+  color: #41635d;
+  font-weight: 600;
+  font-size: 14px;
+}
+#weekPanel section,
+#paperSettings {
+  align-items: flex-end;
+  gap: 12px;
+  margin: 10px 0;
+}
+#weekPanel p,
+#venueStatus {
+  font-size: 14px;
+  color: #46645f;
+  line-height: 1.5;
+}
+#venueStatus {
+  display: block;
+  overflow-wrap: anywhere;
+  margin-bottom: 6px;
+}
+#sheetQuick {
+  margin-bottom: 18px;
+}
+#weekPanel summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #096854;
+}
+#weekPanel details {
+  padding: 12px;
+  background: #edf5f1;
+  border-radius: 10px;
+}
+#weekLog section {
+  justify-content: space-between;
+}
+.weekRow {
+  display: grid;
+  grid-template-columns: 1fr 78px 1.3fr 118px 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 0;
+}
+.weekRow > * {
+  min-width: 0;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.weekRow small {
+  color: #49655e;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
 #nightLaunch {
   color: #fff7d7;
   border-color: #a2ad83;

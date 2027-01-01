@@ -100,6 +100,7 @@ function query(
     sample = false,
     exclude = [],
     used = [],
+    prior: hosted,
   } = {},
 ) {
   const prior = new Set(
@@ -122,6 +123,15 @@ function query(
         prior.has(JSON.stringify([r.front, r.back]))
       )
         continue;
+      if (hosted?.size && r.kind !== "list") {
+        const c = d.cards[Number(r.key.slice(1))];
+        r.identity ??= require("./weekly.cjs").keys({
+          ...c,
+          cid: c.id,
+          packId: d.book?.pack?.id,
+        });
+        if (r.identity.some((k) => hosted.has(k))) continue;
+      }
       let match = null;
       for (const g of r.groups || [r]) {
         if (g.category) categories.add(g.category);

@@ -11,6 +11,7 @@ for (const event of ["drop", "change"])
     true,
   );
 const drafts = {
+  printSheet: (model) => ipcRenderer.invoke("sheet-pdf", model),
   readLibrary: () => ipcRenderer.invoke("read-library", selected),
 };
 for (const method of [
@@ -26,6 +27,12 @@ for (const method of [
   "changes",
   "selection",
   "selectQuestions",
+  "venues",
+  "venueLog",
+  "markHosted",
+  "unhost",
+  "generate",
+  "repeats",
   "saveNight",
   "loadNight",
   "nights",

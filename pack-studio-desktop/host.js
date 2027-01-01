@@ -3,15 +3,15 @@ function createHost({ db, act, tag, choices, uid, find, guard, deliver }) {
   host.id = "night";
   document.body.append(host);
   host.innerHTML = [
-    '<section class="nhTop"><h2>Quiz nights</h2><select id="nhProjects" aria-label="Saved quiz nights"></select><button id="nhNew">＋ New</button><button id="nhOpen">Import…</button><input id="nhFile" type="file" accept=".quiz,.xlsx,.csv,.tsv,.json" hidden><div></div><small id="nhState" role="status"></small><button id="nhShare" class="primary">Export…</button><button id="nhDone">Back to pack</button></section>',
-    '<div class="nhWorkspace"><div class="nhLeft"><small>Running order</small><div id="nhRounds"></div><button id="nhAdd">＋ Add round</button><p id="nhTotal"></p><button id="nhDuplicate">Duplicate night</button><button id="nhReuse">Reuse format</button></div>',
+    '<section class="nhTop"><h2>Quiz nights</h2><select id="nhProjects" aria-label="Saved quiz nights"></select><button id="nhNew">＋ New</button><button id="nhOpen" title="Open a weekly PowerPoint template, night, quiz or spreadsheet">Import…</button><input id="nhFile" type="file" accept=".quiz,.xlsx,.csv,.tsv,.json,.pptx,.potx" hidden><div></div><small id="nhState" role="status"></small><button id="nhShare" class="primary">Export…</button><button id="nhDone">Back to pack</button></section>',
+    '<div class="nhWorkspace"><div class="nhLeft"><button id="weekly" class="primary">Weekly quiz…</button><small id="venueStatus"></small><button id="sheetQuick">Team sheets…</button><small>Running order</small><div id="nhRounds"></div><button id="nhAdd">＋ Add round</button><p id="nhTotal"></p><button id="nhDuplicate">Duplicate night</button><button id="nhReuse">Reuse format</button></div>',
     '<div class="nhMain" id="nhMain"><section><label>Quiz title<input id="nhTitle" maxlength="100"></label><button id="nhUp" title="Move round up">↑</button><button id="nhDown" title="Move round down">↓</button><button id="nhDelete">Delete round</button></section>',
     '<section><label>Round name<input id="nhRound" maxlength="80"></label><label>Slide layout<select id="nhLayout"><option value="single">One question</option><option value="grid">Four pictures</option><option value="choices">Four choices</option></select></label><label class="pts">Points each<select id="nhPoints"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label></section><label>Opening slide instructions<input id="nhInfo" placeholder="Name the four films in each picture grid." maxlength="200"></label><section><label class="pause"><input id="nhPause" type="checkbox"> Break after round</label><input id="nhBreak" placeholder="Hand in your answers." aria-label="Break message"></section>',
     '<section class="nhButtons"><strong id="nhCount"></strong><div></div><button id="nhWrite">＋ Write</button><button id="nhBrowse" class="primary">Add from library</button></section><div id="nhQuestions"></div></div>',
     '<div class="nhRight"><small>PowerPoint</small><div class="nhThumb" id="nhThumb"></div><button id="nhShow">Preview all slides</button><label>Theme<select id="nhTheme"></select></label><label>Answers<select id="nhAnswers"><option value="round">After each round</option><option value="end">At the end</option><option value="none">Questions only</option></select></label>',
     '<label>Welcome message<input id="nhSub" placeholder="Team names ready?" maxlength="140"></label><label>Closing slide<input id="nhClose" placeholder="Thanks for playing!" maxlength="140"></label>',
     '<div class="nhPhotos"><small>Background pictures</small><input id="nhImage" type="file" accept="image/jpeg,image/png,image/webp" hidden><section><button id="nhAllPic">Entire night</button><button id="nhClearAll">Clear</button></section><section><button id="nhPic">This round</button><button id="nhClear">Clear</button></section></div>',
-    '<div class="nhOut"><label>Export format<select id="nhFormat"><option value="pptx">PowerPoint · .pptx</option><option value="zip">Host kit · .zip</option><option value="project">Editable night · .json</option><option value="json">Reusable template · .json</option><option value="quiz">Play in QuizReady · .quiz</option><option value="csv">Host spreadsheet · .csv</option><option value="key">Host key · print / PDF</option><option value="sheet">Team sheet · print / PDF</option></select></label><p id="nhNotice"></p><button id="nhExport" class="primary">Export</button></div></div></div>',
+    '<div class="nhOut"><label>Export format<select id="nhFormat"><option value="pptx">PowerPoint · .pptx</option><option value="formatPPT">Weekly template · .pptx</option><option value="zip">Host kit · .zip</option><option value="project">Editable night · .json</option><option value="json">Reusable template · .json</option><option value="quiz">Play in QuizReady · .quiz</option><option value="csv">Host spreadsheet · .csv</option><option value="key">Host key · print / PDF</option><option value="pdf">Team sheet · PDF</option><option value="sheet">Team sheet · HTML</option></select></label><p id="nhNotice"></p><button id="nhExport" class="primary">Export</button></div></div></div>',
   ].join("");
   document.body.insertAdjacentHTML(
     "beforeend",
@@ -25,6 +25,21 @@ function createHost({ db, act, tag, choices, uid, find, guard, deliver }) {
     act("Cancel", () => share.close()),
   );
   document.body.append(share);
+  const paperSettings = tag("section", "");
+  paperSettings.id = "paperSettings";
+  paperSettings.innerHTML =
+    '<label>Paper<select id="paperStock"><option>A4</option><option>Letter</option></select></label><label>Rounds<select id="paperMode"><option value="compact">Fit together</option><option value="round">Start on new page</option></select></label>';
+  $("nhNotice").before(paperSettings);
+  $("paperStock").onchange = $("paperMode").onchange = () => {
+    n.stock = $("paperStock").value;
+    n.paper = $("paperMode").value;
+    change();
+    notice();
+  };
+  $("sheetQuick").onclick = () => {
+    $("nhFormat").value = "pdf";
+    $("nhShare").click();
+  };
   $("nhShare").onclick = () => {
     notice();
     share.showModal();
@@ -74,7 +89,12 @@ function createHost({ db, act, tag, choices, uid, find, guard, deliver }) {
   function projects() {
     choices(
       $("nhProjects"),
-      db.nights().map((x) => [x.id, x.title || "Untitled"]),
+      db
+        .nights()
+        .map((x) => [
+          x.id,
+          [x.title || "Untitled", x.venue, x.date].filter(Boolean).join(" · "),
+        ]),
       n.id,
     );
   }
@@ -312,7 +332,20 @@ function createHost({ db, act, tag, choices, uid, find, guard, deliver }) {
       if (seq === thumbToken) $("nhThumb").textContent = e.message;
     }
   }
+  const weekly = weeklyPanel({
+    db,
+    tag,
+    act,
+    choices,
+    guard,
+    get: () => n,
+    install,
+    save,
+    change,
+    projects,
+  });
   function draw() {
+    weekly.status();
     navigate();
     questions();
     const r = current();
@@ -409,6 +442,7 @@ function createHost({ db, act, tag, choices, uid, find, guard, deliver }) {
         },
         n.rounds.flatMap((r) => r.questions.map(({ q, a }) => ({ q, a }))),
         current().layout,
+        n.venue,
       ),
     );
   $("nhAdd").onclick = () => {
@@ -476,6 +510,16 @@ function createHost({ db, act, tag, choices, uid, find, guard, deliver }) {
     try {
       if (file.size > 180 * 1024 * 1024)
         throw Error("Choose a quiz or spreadsheet under 180 MB.");
+      if (/\.p[op]tx$/i.test(file.name)) {
+        const next = PowerTemplate.read(
+          new Uint8Array(await file.arrayBuffer()),
+        );
+        if (next) {
+          install(next, true);
+          $("weekly").click();
+        }
+        return;
+      }
       if (/\.json$/i.test(file.name)) {
         install(Night.importProject(JSON.parse(await file.text())), true);
         return;
@@ -496,7 +540,15 @@ function createHost({ db, act, tag, choices, uid, find, guard, deliver }) {
   };
   function notice() {
     const fmt = $("nhFormat").value;
+    paperSettings.hidden = !["zip", "pdf", "sheet"].includes(fmt);
+    $("paperStock").value = n.stock || "A4";
+    $("paperMode").value = n.paper || "compact";
     $("nhNotice").textContent = {
+      pdf:
+        TeamPaper.pages(TeamPaper.model(n)).length +
+        " pages per team. Team name, round headings, numbered lines and scores only.",
+      formatPPT:
+        "Cover and round dividers only. Edit their titles, instructions or background pictures in PowerPoint. Import this template to fill a new week.",
       project:
         "For a co-host. Includes questions, answers, pictures and slide settings. Import to edit a separate copy.",
       json: "Keep the format, theme, instructions and backgrounds. Import this file to start a new night with empty rounds.",
@@ -566,17 +618,35 @@ function createHost({ db, act, tag, choices, uid, find, guard, deliver }) {
     if (!save()) return;
     try {
       const fmt = $("nhFormat").value;
-      if (!["json", "project"].includes(fmt)) Night.validate(n);
+      if (!["json", "project", "formatPPT"].includes(fmt)) {
+        Night.validate(n);
+        if (n.venue && !["pdf", "sheet"].includes(fmt)) {
+          const hits = db.repeats(n.venue, n.id);
+          if (
+            hits.length &&
+            !confirm(
+              "Already played at " +
+                n.venue +
+                " — " +
+                hits.slice(0, 6).join(", ") +
+                ". Export anyway?",
+            )
+          )
+            return;
+        }
+      }
       share.close();
       const doc = structuredClone(n);
       $("nhExport").disabled = true;
       $("nhProgress").showModal();
       const ext =
-        fmt === "project"
-          ? "json"
-          : fmt === "key" || fmt === "sheet"
-            ? "html"
-            : fmt;
+        fmt === "formatPPT"
+          ? "pptx"
+          : fmt === "project"
+            ? "json"
+            : fmt === "key" || fmt === "sheet"
+              ? "html"
+              : fmt;
       const read = async (src) =>
         src.startsWith("data:") ? src : (await Projector.photo(src)).data;
       const ppt = () =>
@@ -587,7 +657,10 @@ function createHost({ db, act, tag, choices, uid, find, guard, deliver }) {
               "Building slide " + j + " of " + len),
         );
       let output;
-      if (fmt === "pptx") output = await ppt();
+      if (fmt === "formatPPT") output = await PowerTemplate.write(doc);
+      else if (fmt === "pdf")
+        output = await db.printSheet(TeamPaper.model(doc));
+      else if (fmt === "pptx") output = await ppt();
       else if (fmt === "zip") {
         const toBytes = (s) => new TextEncoder().encode(s);
         const bytes = fflate.zipSync(
@@ -599,6 +672,10 @@ function createHost({ db, act, tag, choices, uid, find, guard, deliver }) {
               s.charCodeAt(0),
             ),
             "Host key.html": toBytes(Night.paper(doc, true)),
+            "Team sheet.pdf": Uint8Array.from(
+              atob(await db.printSheet(TeamPaper.model(doc))),
+              (s) => s.charCodeAt(0),
+            ),
             "Team sheet.html": toBytes(Night.paper(doc, false)),
             "Questions.csv": toBytes(Night.questionCSV(doc)),
             "Template.json": toBytes(JSON.stringify(Night.preset(doc))),
@@ -628,12 +705,15 @@ function createHost({ db, act, tag, choices, uid, find, guard, deliver }) {
             : Night.paper(doc, fmt === "key");
       const name =
         doc.title +
+        (doc.date ? " " + doc.date : "") +
         {
+          formatPPT: " - Weekly template",
           project: " - Night",
           json: " - Template",
           zip: " - Host kit",
           pptx: doc.answers === "none" ? " - Players" : " - Host",
           key: " - Key",
+          pdf: " - Teams",
           sheet: " - Teams",
           quiz: " v" + (doc.revision + 1),
           csv: " - Questions",

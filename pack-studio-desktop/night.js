@@ -140,12 +140,25 @@ const Night = (() => {
       version: 1,
       title: n.title,
       theme: n.theme,
+      paper: n.paper,
+      stock: n.stock,
       subtitle: n.subtitle,
       closing: n.closing,
       answers: n.answers,
       background: n.background,
       rounds: n.rounds.map(
-        ({ name, info, pause, breakText, background, points, layout }) => ({
+        ({
+          name,
+          info,
+          pause,
+          breakText,
+          background,
+          points,
+          layout,
+          recipe,
+          questions,
+        }) => ({
+          recipe: recipe || { count: questions.length || 10 },
           name,
           info,
           pause,
@@ -171,6 +184,8 @@ const Night = (() => {
         ? v
         : undefined;
     const n = create(text(doc.title) || "Pub quiz");
+    n.paper = doc.paper === "round" ? "round" : "compact";
+    n.stock = doc.stock === "Letter" ? "Letter" : "A4";
     n.theme = Object.hasOwn(themes, doc.theme) ? doc.theme : "pub";
     n.background = image(doc.background);
     n.subtitle = text(doc.subtitle);
@@ -178,6 +193,12 @@ const Night = (() => {
     if (["none", "round", "end"].includes(doc.answers)) n.answers = doc.answers;
     n.rounds = doc.rounds.map((r, i) => ({
       ...round(text(r.name) || "Round " + (i + 1), text(r.info)),
+      recipe: {
+        count: Number.isInteger(r.recipe?.count) ? r.recipe.count : 10,
+        pack: text(r.recipe?.pack),
+        term: text(r.recipe?.term),
+        kind: text(r.recipe?.kind),
+      },
       pause: !!r.pause,
       breakText: text(r.breakText),
       background: image(r.background),
@@ -376,7 +397,11 @@ const Night = (() => {
       .replaceAll(">", "&gt;")
       .replaceAll('"', "&quot;");
   function paper(n, key) {
-    const title = esc(n.title) + (key ? " · Host key" : " · Answer sheet");
+    if (!key)
+      return (
+        typeof module === "undefined" ? TeamPaper : require("./paper.js")
+      ).html(n);
+    const title = esc(n.title) + " · Host key";
     const sections = n.rounds
       .map(
         (r, i) =>
@@ -388,18 +413,17 @@ const Night = (() => {
           esc(r.info) +
           "</p><ol>" +
           r.questions
-            .map((c) =>
-              key
-                ? "<li>" +
-                  esc(c.q) +
-                  "<strong>" +
-                  esc(answerLabel(r, c)) +
-                  "</strong>" +
-                  (c.accept && c.accept !== c.a
-                    ? "<small>" + esc(c.accept) + "</small>"
-                    : "") +
-                  "</li>"
-                : "<li>&nbsp;</li>",
+            .map(
+              (c) =>
+                "<li>" +
+                esc(c.q) +
+                "<strong>" +
+                esc(answerLabel(r, c)) +
+                "</strong>" +
+                (c.accept && c.accept !== c.a
+                  ? "<small>" + esc(c.accept) + "</small>"
+                  : "") +
+                "</li>",
             )
             .join("") +
           "</ol><p>Score __________ / " +
@@ -413,7 +437,6 @@ const Night = (() => {
       '</title><style>body{font:16px/1.5 Arial;color:#183733;max-width:760px;margin:32px auto;padding:0 16px}li{padding:.6em;border-bottom:1px solid #9aa;break-inside:avoid}h2{margin-bottom:0}h2,p{break-after:avoid}strong,small{display:block}button{float:right;padding:10px}section{break-inside:avoid}@media print{button{display:none}body{margin:0;font-size:11pt}}</style><button onclick="print()">Print / Save PDF</button><h1>' +
       title +
       "</h1>" +
-      (key ? "" : "<p>Team __________________________________</p>") +
       sections +
       "</html>"
     );
