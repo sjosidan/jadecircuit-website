@@ -15,7 +15,7 @@ Keep the study library as the home screen. Let the phone handle fast quiz creati
 | A complete library and a two-item selection imported as separate packs. | Distinguish updating a pack from making a new one. Keep release history and compare counts. | Does a friend recognize an incoming file as an update? What happens when both friends edit the same version? |
 | The quiz importer takes the question content. Slide layout and brand settings belong to the host. | Use separate playable, editable and template files. | Ask two hosts to exchange a draft and independently identify which file should reach teams. |
 | The export action was easy to lose on a small window. | Keep Export at the top. Put format choices and the audience warning together. | Test 900 × 640 with keyboard only, high text scaling and long localized labels. |
-| Native PowerPoint opened the sample 15-slide host, 9-slide player and 15-slide layout test decks. | Share one layout model between preview and PPTX. Omit answer slides from player exports. | Try a projector, Mac fonts, a venue with poor contrast and unusually long proper names. |
+| Native PowerPoint opened the sample 15-slide host, 9-slide player and 15-slide layout test decks. A second check exported 50 real General cards in five rounds and all 106 slides passed the same text bounds check. | Share one layout model between preview and PPTX. Omit answer slides from player exports. | Try a projector, Mac fonts, a venue with poor contrast and unusually long proper names. |
 
 These are engineering checks. The proposed user tests below have yet to be run with hosts.
 

@@ -130,6 +130,23 @@
     click("nhDone");
     click("export");
     await check("release");
+    const n = await check("fixture");
+    if (n) {
+      window.packDesktop.deliver(
+        "General regression",
+        "pptx",
+        await Projector.ppt(n),
+      );
+      const quiz = await Night.playable(
+        n,
+        async (src) => (await Projector.photo(src)).data,
+      );
+      window.packDesktop.deliver(
+        "General regression",
+        "quiz",
+        JSON.stringify(quiz),
+      );
+    }
     await check("finish");
   } catch (e) {
     await check("fail", e.stack);

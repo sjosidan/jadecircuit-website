@@ -1,10 +1,23 @@
 // Offline integration check. Run after npm run build. No real profiles or dialogs.
-const { app, BrowserWindow, ipcMain } = require("electron"),
+const { app, BrowserWindow, ipcMain, protocol } = require("electron"),
   fs = require("node:fs"),
   path = require("node:path"),
   os = require("node:os");
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "studio-integration-"));
 app.setPath("userData", root);
+const fixture = process.env.STUDIO_FIXTURE;
+const archive = require("./library.cjs")(path.join(root, "drafts"));
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: "qrmedia",
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+    },
+  },
+]);
 const data = require("./storage.cjs")(path.join(root, "drafts"));
 const file = (s) => path.join(root, s);
 console.log(root);
@@ -28,13 +41,15 @@ fs.writeFileSync(
 fs.copyFileSync("scenario.js", file("scenario.js"));
 data.deliver = (name, ext, body) => {
   const filename =
-    (name.startsWith("Layouts")
-      ? "layouts"
-      : name.includes("Players")
-        ? "players"
-        : name.includes("Teams")
-          ? "teams"
-          : "host") +
+    (name === "General regression"
+      ? "general"
+      : name.startsWith("Layouts")
+        ? "layouts"
+        : name.includes("Players")
+          ? "players"
+          : name.includes("Teams")
+            ? "teams"
+            : "host") +
     "." +
     ext;
   if (!["quiz", "html", "csv", "pptx", "json", "zip"].includes(ext))
@@ -54,6 +69,43 @@ ipcMain.on("draft", (e, method, ...args) => {
 });
 let win;
 ipcMain.handle("check", async (e, name, width, height) => {
+  if (name === "fixture") {
+    if (!fixture) return null;
+    const doc = await archive.ingest(fixture),
+      catalog = require("./catalog.cjs"),
+      N = require("./night.js");
+    const n = N.fromPreset(
+      JSON.parse(
+        fs
+          .readFileSync("examples/weekly-pub.json", "utf8")
+          .replace(/^\uFEFF/, ""),
+      ),
+    );
+    const picked = new Set();
+    let seed = 123456;
+    for (const [j, r] of n.rounds.entries()) {
+      for (let tries = 0; r.questions.length < 10 && tries < 150000; tries++) {
+        seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+        const k = seed % doc.cards.length,
+          c = doc.cards[k];
+        if (
+          picked.has(k) ||
+          !!c.src !== (j === 1 || j === 4) ||
+          c.extra?.audio ||
+          c.extra?.audioReveal
+        )
+          continue;
+        const q = catalog.questions(doc, "c" + k)[0];
+        if (j === 2 && !N.choices(q).length) continue;
+        q.id = require("node:crypto").randomUUID();
+        r.questions.push(q);
+        picked.add(k);
+      }
+      if (r.questions.length !== 10)
+        throw Error("Use the complete General v70 fixture.");
+    }
+    return n;
+  }
   if (name === "finish") {
     const assert = require("node:assert/strict"),
       unzip = require("fflate").unzipSync;
@@ -83,6 +135,22 @@ ipcMain.handle("check", async (e, name, width, height) => {
     assert.ok(xml("host").includes("Stockholm"));
     assert.ok(!/Stockholm|Oslo|Helsinki/.test(xml("players")));
     assert.ok(xml("layouts").includes("D. "));
+    if (fixture) {
+      const quiz = JSON.parse(read("general.quiz"));
+      assert.equal(quiz.document.questions.length, 50);
+      assert.equal(quiz.document.roundNames.length, 5);
+      assert.ok(Object.keys(quiz.media).length >= 20);
+      const slides = Object.keys(unzip(read("general.pptx"))).filter((k) =>
+        /^ppt\/slides\/slide\d+\.xml$/.test(k),
+      );
+      assert.equal(slides.length, 106);
+      // Only the test's own asset cache, never the source pack.
+      fs.rmSync(path.join(root, "drafts", "libraries"), {
+        recursive: true,
+        force: true,
+      });
+      console.log("General v70 · 50 questions · 106 slides");
+    }
     app.exit(0);
     return;
   }
@@ -99,6 +167,12 @@ ipcMain.handle("check", async (e, name, width, height) => {
   console.log(name);
 });
 app.whenReady().then(() => {
+  protocol.handle("qrmedia", (req) => {
+    const { data, type } = archive.picture(req.url);
+    return new Response(data, {
+      headers: { "content-type": type, "Access-Control-Allow-Origin": "*" },
+    });
+  });
   win = new BrowserWindow({
     width: 1320,
     height: 870,
@@ -112,9 +186,6 @@ app.whenReady().then(() => {
     },
   });
   win.removeMenu();
-  win.webContents.on("console-message", (_, details) =>
-    console.log(details.message),
-  );
   win.loadFile(page);
 });
 setTimeout(() => app.exit(2), 75000);
