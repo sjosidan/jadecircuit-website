@@ -122,6 +122,9 @@ test(
     assert.equal(a.el("category").options.length, 11);
     assert.equal(db.list()[0].count, 24232);
     const before = a.el("q").value;
+    const tags = new Map(
+      db.load(db.list()[0].id).cards.map((c) => [c.id, c.originalTags]),
+    );
     a.input("explanation", "Test study explanation");
     a.click("saveDraft");
     const b = boot();
@@ -132,6 +135,12 @@ test(
     assert.equal(b.el("finish").open, false);
     const d = await archive.ingest(output);
     assert.equal(d.book.pack.version, 71);
+    for (const c of d.cards)
+      assert.equal(
+        JSON.stringify(c.originalTags),
+        JSON.stringify(tags.get(c.id)),
+        c.id,
+      );
     assert.equal(d.cards.length, 24232);
     assert.equal(d.book.sets.length, 151);
     assert.equal(

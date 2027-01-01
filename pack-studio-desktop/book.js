@@ -131,6 +131,7 @@ const StudioBook = (() => {
         extra,
         explanation,
         tags: row.tags?.join(", "),
+        originalTags: row.tags,
         src: asset(img),
         original: asset(imgReveal),
         trapAnswers: trapAnswers?.length ? trapAnswers : undefined,
@@ -230,10 +231,13 @@ const StudioBook = (() => {
       rows.set(c.id, {
         ...c.extra,
         explanation: c.explanation?.trim() || undefined,
-        tags: (c.tags || "")
-          .split(",")
-          .map((x) => x.trim())
-          .filter(Boolean),
+        tags:
+          c.originalTags && c.originalTags.join(", ") === c.tags
+            ? c.originalTags
+            : (c.tags || "")
+                .split(",")
+                .map((x) => x.trim())
+                .filter(Boolean),
         id: c.id,
         q: c.q,
         a: c.a,

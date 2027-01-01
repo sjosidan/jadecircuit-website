@@ -189,6 +189,7 @@ function libraries(root) {
             extra,
             trapAnswers,
             tags: tags?.join(", "),
+            originalTags: tags,
             explanation,
           };
         },
