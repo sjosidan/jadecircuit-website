@@ -89,8 +89,9 @@
         <p id="status" role="status"></p>
         <hr />
         <p>
-          Your photos stay in this browser. Export a file to keep your edits.
-          Share only material you have permission to distribute.
+          Edits stay in this tab. Export to save a .quizpack file in Downloads
+          or your chosen folder. Share only material you have permission to
+          distribute.
         </p>
       </div>
     </div>
@@ -101,6 +102,16 @@
       Add photos in bulk, paste spreadsheet rows or open a single-round Studio
       file. Importing a pack opens it as a separate project.
     </p>
+    <button class="primary" id="anki">Convert Anki .apkg</button>
+    <input id="deck" type="file" accept=".apkg" hidden />
+    <p>
+      Convert an older-format Anki deck locally. Keep basic and cloze cards,
+      pictures and MP3s. Scheduling and custom layouts are skipped. The
+      converted file opens in QuizReady, separately from your current draft.
+    </p>
+    <div id="conversion" role="status"></div>
+    <button id="downloadDeck" hidden>Save converted pack</button>
+    <hr />
     <button id="files">Choose photos or .quizpack</button>
     <button id="csv">Choose CSV / TSV</button>
     <label
@@ -145,4 +156,5 @@
   <input type="file" hidden id="sheet" accept=".csv,.tsv,.txt" />
   <script src="demo.js"></script>
   <script src="studio.js"></script>
+  <script src="anki.js"></script>
 </html>

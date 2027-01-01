@@ -386,3 +386,10 @@ textarea:focus {
     margin: 4px 0;
   }
 }
+#conversion:not(:empty) {
+  padding: 12px;
+  margin: 12px 0;
+  background: #e9f6ee;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
