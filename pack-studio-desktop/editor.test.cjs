@@ -71,6 +71,29 @@ function setup(t) {
   }
   return { boot, archive, db, output };
 }
+test("night examples create a playable quiz and reusable weekly preset", async (t) => {
+  const { run, w } = setup(t).boot();
+  w.sample = fs.readFileSync("examples/first-night.csv", "utf8");
+  w.preset = JSON.parse(fs.readFileSync("examples/weekly-pub.json", "utf8"));
+  const night = run("Night.create()");
+  night.rounds = run("Night.fromTable(readTable(sample))");
+  night.rounds[0].layout = "choices";
+  w.currentNight = night;
+  assert.equal(night.rounds.length, 2);
+  const playable = await run("Night.playable(currentNight)");
+  assert.equal(playable.document.questions.length, 7);
+  const slides = run("Night.slides(currentNight)");
+  assert.ok(
+    slides.some(
+      (s) => s.type === "answer" && /^[ABCD]\. Mercury$/.test(s.title),
+    ),
+  );
+  const preset = run("Night.importProject(preset)");
+  assert.equal(preset.rounds.length, 5);
+  assert.equal(preset.rounds[1].layout, "grid");
+  assert.equal(preset.rounds[4].points, 2);
+  assert.ok(preset.rounds.every((r) => r.questions.length === 0));
+});
 test("grouped study CSV creates a new draft retaining set membership and answer options", async (t) => {
   const { boot, db } = setup(t),
     { click, run, input } = boot();
@@ -163,6 +186,10 @@ test(
     a.input("explanation", "Test study explanation");
     a.click("saveDraft");
     const b = boot();
+    const delta = db.changes(db.list().find((x) => !x.previous).id);
+    assert.equal(delta.cards.edited, 1);
+    assert.equal(delta.lists.edited, 1);
+    assert.equal(delta.sets.removed, 0);
     assert.equal(b.el("q").value, before);
     assert.equal(b.el("explanation").value, "Test study explanation");
     b.click("export");

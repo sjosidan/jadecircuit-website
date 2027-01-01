@@ -1,0 +1,56 @@
+# QuizReady Pack Studio 1.3.1
+
+## Try a night in five minutes
+
+1. Open **Quiz nights → Import…** and choose [first-night.csv](examples/first-night.csv). This creates a separate night with seven questions. Switch the first round to **Four choices**. The second is a connection round. Keep it on **One question**.
+2. Give the night a title. Enter the rules for the current round in **Opening slide instructions**. Try a theme and add a landscape background under **Entire night**. Use **This round** to override it. Studio crops and darkens backgrounds for readability. Keep logos away from the edges.
+3. Select **At the end** for answers and try **Preview all slides**. Check the answer lettering, order and line breaks. Export a **Host kit** for the person running the event.
+4. For the screen, select **Questions only** and export a separate **PowerPoint**. The file has editable text and embedded pictures. The host kit still contains answers. Open the team sheet HTML in a browser and print or save it as PDF.
+5. Next week use **Reuse format** to start with empty rounds. **Duplicate night** keeps the questions too.
+
+For a longer night, import [weekly-pub.json](examples/weekly-pub.json) from **Quiz nights**. This is a blank five-round template. The opening slides, halfway break, picture grid, four-choice section, connection round and double-points finale are ready to fill. Try 8 warm-up questions, 8 pictures, 6 multiple-choice questions, 5 linked questions and 4 double-pointers for 35 points. The layout handles a final group of fewer than four pictures.
+
+## Build your study library
+
+- **New pack** starts a study pack. Choose study cards or a list. For example, choose Geography as the category, European capitals as the topic, Cities as the subcategory and Northern Europe as a set. A pack can contain multiple topics and sets together with lists.
+- **Lists** edits the list title, prompt, subject, tags, columns and answer column. Paste rows from Excel. For a country and capital list, select Capital as the answer column. Put alternative spellings on the same row, separated by `|`. Set the goal to all entries or a smaller number.
+- **Table** lets you scan a set, fix wording, find possible duplicates and change tags in bulk. Check the selection count before applying a tag. Use the card editor for pictures and detailed fields.
+- **Search** starts with the current pack. Choose **All active packs** for a wider search. Enter words in any order, then filter by content type, category, topic, subcategory or set. Use ↓ to enter the results, ↑ and ↓ to move, and Enter to open or select. Accents and apostrophes are optional.
+- **Select for a new pack** collects cards and lists across searches. Review the selection and name it. Studio creates an independent draft with new IDs. Open the original draft when you want an update to the original pack.
+
+## Release a study pack
+
+Save a named snapshot in **History** before major edits. In **Release pack**, check the title, next version, counts and changes since the previous release when available. Add a short change note. Save the file, then use **Show in folder** and **Copy message**. Attach the file yourself. Release creates a local file and leaves distribution to you.
+
+The same pack ID and higher version identify an update. A duplicate or selection creates a new pack. Restoring a snapshot keeps the latest version number so the next release moves forward. A release includes the answers and embedded pictures, including reveal images. Review the contents of a personal library before sharing any part of it.
+
+## Build rounds from packs
+
+In **Quiz nights**, choose **New** for a blank, quick or classic format. Add from the library, write a question directly, or import a file as a separate project. A round contains copies. Changing its wording leaves your study packs intact.
+
+- Filter the library before choosing **Pick from results**. Review the sampled cards and click any unwanted ones to remove them. Choose **Back to results** to continue selecting. **Hide used cards** checks the current night by prompt and answer. It has no memory of previous nights.
+- A one-column list turns into one question with a multi-part answer. Check the required count and any alternate spellings before hosting. Row-specific aliases in single-column lists do not carry over. A multi-column list generates one question per row with the other columns as clues.
+- Four-choice slides need three distinct wrong answers. The answer key includes the letter. A picture grid uses numbers as the prompts. Put shared instructions on the round opener. Use individual slides when every picture needs its own clue.
+- Enter the complete accepted answer rule in a night. For example, `New York City | NYC` allows either spelling. Include the displayed answer if it should count. Always check the answers after editing a question.
+- Audio cards cannot be added to a night in this version. Use a text clue for the song and play the track separately.
+
+## Choose what to send
+
+| Recipient | File | What survives |
+| --- | --- | --- |
+| Study partner | .quizpack | Study structure, lists, answers and media |
+| QuizReady player or host | .quiz | Playable questions, round names, answers and pictures. Up to 200 questions and 50 MB. Slide design and host scoring stay in Studio |
+| Co-host | Editable night .json | Questions, answers, embedded pictures, settings and round order as a new project |
+| Another venue | Reusable template .json | Round names, instructions, breaks, backgrounds and design. Check branded pictures and text before sharing |
+| Host | Host kit .zip | Current PowerPoint, editable night, template, key, sheet and CSV. Unzip before importing the JSON |
+| Players | Team sheet .html | Numbered blanks and scoring space |
+| Projector | Questions-only .pptx | Welcome, round intros, questions, breaks and closing. Check your own wording and pictures for spoilers |
+| Spreadsheet editor | .csv | Text only. Use the original .quizpack or editable night to preserve media and identity |
+
+**Export data…** exports study cards or a list. Keep all 13 column headers when importing a grouped study CSV back into Studio. It creates a new text-only pack, grouping by category, topic, subcategory and set name. Shared cards may be repeated in different sets. Use the list editor to paste list rows. For quiz nights, start with Round, Question and Answer columns. A CSV, TSV or XLSX import creates a new night and groups rows by round name. A four-choice round can use Wrong1, Wrong2 and Wrong3. A spreadsheet import does not reconstruct the slide theme.
+
+## Local storage and shortcuts
+
+Use **File → Show drafts folder**. With Studio closed, back up the whole folder including libraries, pictures, versions and nights. The working copy is separate from files you opened or exported. Studio autosaves locally and keeps a previous copy. Keep exported copies of important nights too.
+
+Use Ctrl on Windows or Command on Mac. **K** opens search, **L** opens the library, **S** saves, **Shift+H** shows history and **Shift+S** starts release. Use **Ctrl+Alt+N** or **Command+Option+N** for quiz nights.
