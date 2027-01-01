@@ -9,7 +9,8 @@ let cards = structuredClone(example),
   replacing = false,
   masking = false;
 const current = () => cards[i],
-  valid = (c) => c.q.trim() && c.a.trim(),
+  valid = (c) =>
+    c.q.trim() && c.a.trim() && (!$("multi").checked || fourReady(c)),
   pad = (n) => String(n).padStart(2, "0");
 function change() {
   dirty = true;
@@ -25,6 +26,7 @@ function reset(data, title) {
   if (dirty && !confirm("Discard unsaved edits and open another pack?"))
     return false;
   cards = data;
+  $("multi").checked = cards.some((c) => c.trapAnswers?.length);
   i = 0;
   demo = false;
   $("title").value = title;
@@ -40,15 +42,18 @@ function preview() {
   $("count").textContent = i + 1 + " / " + cards.length;
   $("thumb").hidden = !c.src;
   if (c.src) $("thumb").src = reveal && c.original ? c.original : c.src;
+  showChoices($("thumb").parentElement);
   if ($("player").open) {
     const clone = $("thumb").parentElement.cloneNode(true);
-    clone.querySelector("button").onclick = flip;
+    clone.querySelector("#flip").onclick = flip;
+    showChoices(clone);
     clone.querySelectorAll("[id]").forEach((e) => e.removeAttribute("id"));
     $("stage").replaceChildren(clone);
     $("advance").textContent = i === cards.length - 1 ? "Finish" : "Next →";
   }
 }
 function flip() {
+  picked = null;
   reveal = !reveal;
   preview();
 }
@@ -60,12 +65,15 @@ function check() {
   $("status").textContent = !$("title").value.trim()
     ? "Add a pack title."
     : n === cards.length
-      ? "All questions have answers. Review them before exporting."
+      ? "All questions are complete. Review before exporting."
       : "Complete question " +
         (cards.findIndex((c) => !valid(c)) + 1) +
-        " before exporting.";
+        ($("multi").checked
+          ? " with four distinct choices. Add missing options or switch off four choices."
+          : " before exporting.");
 }
 function render() {
+  renderChoices();
   reveal = false;
   setMask(false);
   const c = current();
@@ -109,6 +117,8 @@ function render() {
 for (const k of ["q", "a", "hint"])
   $(k).oninput = () => {
     current()[k] = $(k).value;
+    reveal = false;
+    picked = null;
     change();
     $("list").children[i].lastChild.textContent = current().a || "Add answer";
     preview();
@@ -171,10 +181,21 @@ function append(items) {
     (demo && !dirty) ||
     (cards.length === 1 && !current().a && !current().src)
   ) {
-    reset(items, "My picture round");
+    const multi = !demo && $("multi").checked;
+    const title =
+      !demo && $("title").value !== "Untitled pack"
+        ? $("title").value
+        : items.some((c) => c.src)
+          ? "My picture round"
+          : "My quiz round";
+    if (reset(items, title) && multi && !$("multi").checked) {
+      $("multi").checked = true;
+      fillChoices();
+    }
   } else {
     i = cards.length;
     cards.push(...items);
+    if (items.some((c) => c.trapAnswers)) $("multi").checked = true;
     change();
     render();
   }
@@ -250,6 +271,10 @@ img.onpointerup = (e) => {
   render();
 };
 function parse(text) {
+  text = text
+    .trim()
+    .replace(/^\x60{3}(?:csv|tsv|text)?\s*\n/i, "")
+    .replace(/\n\x60{3}\s*$/, "");
   const sep = text.split(/\r?\n/)[0].includes("\t") ? "\t" : ",";
   const rows = [];
   let row = [],
@@ -280,12 +305,12 @@ function parse(text) {
     throw Error(
       "Check each row has at least two columns and no unmatched quotes.",
     );
-  const first = rows[0][0].toLowerCase();
-  if (
-    ["filename", "question"].includes(first) &&
-    rows[0][1].toLowerCase() === "answer"
-  )
-    rows.shift();
+  const headers = rows[0].map((x) => x.toLowerCase().replace(/[ _-]/g, ""));
+  const header =
+    ["question", "q", "filename"].includes(headers[0]) &&
+    ["answer", "a", "correctanswer"].includes(headers[1]);
+  const first = header ? headers[0] : "";
+  if (header) rows.shift();
   if (!rows.length) throw Error("Add at least one row below the header.");
   if (first === "filename") {
     const copy = structuredClone(cards);
@@ -298,7 +323,33 @@ function parse(text) {
     cards = copy;
     change();
     render();
-  } else append(rows.map(([q, a, hint]) => ({ q, a, hint })));
+  } else {
+    const columns = header
+      ? headers
+      : rows[0].length >= 5
+        ? ["question", "answer", "wrong1", "wrong2", "wrong3", "hint"]
+        : ["question", "answer", "hint"];
+    const extras = columns.slice(2);
+    if (
+      new Set(extras).size !== extras.length ||
+      extras.some((x) => !["hint", "wrong1", "wrong2", "wrong3"].includes(x)) ||
+      rows.some((r) => r.length > columns.length)
+    )
+      throw Error(
+        "Use Question, Answer, Wrong1, Wrong2, Wrong3, Hint. Quote any commas inside a CSV field.",
+      );
+    const withOptions = extras.some((x) => x.startsWith("wrong"));
+    append(
+      rows.map((r) => ({
+        q: r[0],
+        a: r[1],
+        hint: r[columns.indexOf("hint")],
+        trapAnswers: withOptions
+          ? [1, 2, 3].map((n) => r[columns.indexOf("wrong" + n)] || "")
+          : undefined,
+      })),
+    );
+  }
   $("importer").close();
   $("paste").value = "";
 }
@@ -313,7 +364,14 @@ $("csv").onclick = () => $("sheet").click();
 $("sheet").onchange = async (e) => {
   const f = e.target.files[0];
   e.target.value = "";
-  if (f) $("paste").value = await f.text();
+  if (f)
+    try {
+      $("paste").value = /\.xlsx$/i.test(f.name)
+        ? await excelRows(f)
+        : await f.text();
+    } catch (e) {
+      alert(e.message);
+    }
 };
 function pick(single) {
   replacing = single;
@@ -362,6 +420,7 @@ async function load(files, single) {
           q: old.q,
           a: old.a || items[0].a,
           hint: old.hint,
+          trapAnswers: old.trapAnswers,
         };
         change();
         render();
@@ -404,6 +463,9 @@ function build() {
     q: c.q,
     a: c.a,
     hint: c.hint || undefined,
+    trapAnswers: $("multi").checked
+      ? c.trapAnswers.map((x) => x.trim())
+      : undefined,
     explanation: c.credit,
     filename: c.filename,
     img: embed(c.src, j),
@@ -459,12 +521,18 @@ async function readPack(file) {
     q: c.q,
     a: c.a,
     hint: c.hint,
+    trapAnswers: c.trapAnswers,
     credit: c.explanation,
     filename: c.filename,
     src: photo(c.img),
     original: photo(c.imgReveal),
   }));
-  if (!list.every(valid)) throw Error("Incomplete questions");
+  if (
+    !list.every(
+      (c) => c.q?.trim() && c.a?.trim() && (!c.trapAnswers || fourReady(c)),
+    )
+  )
+    throw Error("Incomplete questions");
   for (const src of list.flatMap((c) => [c.src, c.original]).filter(Boolean)) {
     const image = new Image();
     image.src = src;
@@ -476,17 +544,16 @@ $("export").onclick = () => {
   if (!cards.every(valid)) {
     i = cards.findIndex((c) => !valid(c));
     render();
-    $(current().q.trim() ? "a" : "q").focus();
+    if (!current().q.trim() || !current().a.trim())
+      $(current().q.trim() ? "a" : "q").focus();
+    else $(wrongFields.find((id) => !$(id).value.trim()) || "w1").focus();
     return;
   }
   if (!$("title").value.trim()) return $("title").focus();
+  const photos = cards.filter((c) => c.src).length;
   $("summary").textContent =
-    $("title").value +
-    " · " +
-    cards.length +
-    " questions · " +
-    cards.filter((c) => c.src).length +
-    " photos. Each export creates a new, independent pack.";
+    `${$("title").value} · ${cards.length} question${cards.length === 1 ? "" : "s"} · ` +
+    `${photos} photo${photos === 1 ? "" : "s"}. Each export creates a new, independent pack.`;
   $("finish").showModal();
 };
 $("save").onclick = () => {

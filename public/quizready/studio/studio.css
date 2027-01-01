@@ -393,3 +393,67 @@ textarea:focus {
   border-radius: 10px;
   overflow-wrap: anywhere;
 }
+fieldset,
+details {
+  margin: 14px 0;
+  padding: 12px;
+  border: 1px solid #cadece;
+  border-radius: 10px;
+  background: #f5faf7;
+  min-width: 0;
+}
+summary,
+.choiceSwitch {
+  cursor: pointer;
+  font-weight: 600;
+  color: #13614e;
+}
+.choiceSwitch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.choiceSwitch input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #116553;
+}
+#editor input {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.preview .options button {
+  display: block;
+  background: #244646;
+  color: white;
+  margin: 7px 0;
+  border: 1px solid #55706b;
+  overflow-wrap: anywhere;
+}
+.preview .options button.right {
+  background: #a5ebc8;
+  color: #123830;
+}
+.preview .options button.miss {
+  background: #ffdad5;
+  color: #842c24;
+}
+.preview .options button:hover {
+  border-color: #ffd364;
+}
+#promptText {
+  font-size: 13px;
+  margin: 12px 0;
+}
+#ai p {
+  margin-bottom: 0;
+}
+#player .preview {
+  max-height: 72vh;
+  overflow: auto;
+}
+#player .preview:has(.options button) img {
+  max-height: 22vh;
+}

@@ -60,8 +60,39 @@
         </p>
         <label>Question<input id="q" maxlength="500" /></label>
         <label
-          >Answer<input id="a" placeholder="Type the answer" maxlength="300"
+          >Correct answer<input
+            id="a"
+            placeholder="Type the answer"
+            maxlength="300"
         /></label>
+        <fieldset>
+          <label class="choiceSwitch"
+            ><input type="checkbox" id="multi" /> Four choices for this
+            round</label
+          >
+          <div id="editor" hidden>
+            <p>
+              Check that each alternative is plausible and wrong. Suggestions
+              come from other answers in this round.
+            </p>
+            <input
+              aria-label="Wrong answer 1"
+              placeholder="Wrong answer 1"
+              id="w1"
+            />
+            <input
+              aria-label="Wrong answer 2"
+              placeholder="Wrong answer 2"
+              id="w2"
+            />
+            <input
+              aria-label="Wrong answer 3"
+              placeholder="Wrong answer 3"
+              id="w3"
+            />
+            <button id="suggest">Fill blanks across round</button>
+          </div>
+        </fieldset>
         <label
           >Hint <span>Optional</span
           ><input id="hint" placeholder="Give players a clue" maxlength="500"
@@ -79,6 +110,7 @@
           <img id="thumb" alt="" hidden />
           <h2 id="prompt"></h2>
           <p id="answer"></p>
+          <div class="options"></div>
           <button id="flip">Reveal answer</button>
         </div>
         <section>
@@ -102,6 +134,35 @@
       Add photos in bulk, paste spreadsheet rows or open a single-round Studio
       file. Importing a pack opens it as a separate project.
     </p>
+    <details id="ai">
+      <summary>Create with AI · Copy a prompt</summary>
+      <label
+        >Topic<input id="topic" value="World capitals" maxlength="180"
+      /></label>
+      <label
+        >Questions<input
+          id="quantity"
+          type="number"
+          min="1"
+          max="100"
+          value="10"
+      /></label>
+      <label class="choiceSwitch"
+        ><input type="checkbox" id="aiFour" checked /> Include three wrong
+        answers</label
+      >
+      <textarea
+        id="promptText"
+        aria-label="AI prompt"
+        rows="6"
+        readonly
+      ></textarea>
+      <button id="copyPrompt" class="primary">Copy AI prompt</button>
+      <p id="copyState" role="status">
+        Paste it into your preferred AI, then paste its CSV below. Check facts
+        and answer choices before sharing.
+      </p>
+    </details>
     <button class="primary" id="anki">Convert Anki .apkg</button>
     <input id="deck" type="file" accept=".apkg" hidden />
     <p>
@@ -113,7 +174,7 @@
     <button id="downloadDeck" hidden>Save converted pack</button>
     <hr />
     <button id="files">Choose photos or .quizpack</button>
-    <button id="csv">Choose CSV / TSV</button>
+    <button id="csv">Choose CSV / TSV / XLSX</button>
     <label
       >Paste from a spreadsheet<textarea
         id="paste"
@@ -122,8 +183,11 @@
       ></textarea>
     </label>
     <p>
-      Use columns Question, Answer, Hint (optional). For photo matching, use
-      Filename, Answer, Question, Hint with a header after adding your photos.
+      Start with Question and Answer. Optional headers are Wrong1, Wrong2,
+      Wrong3 and Hint. Use the first worksheet in Excel, or paste cells here.
+      After import, select a question and choose a photo. To update existing
+      photos, use Filename, Answer, Question, Hint.
+      <a href="example.csv" download>Download sample CSV</a>
     </p>
     <button id="apply" class="primary">Apply rows</button>
     <button data-close>Close</button>
@@ -153,8 +217,10 @@
     id="picker"
     accept=".quizpack,.jpg,.jpeg,.png,.webp"
   />
-  <input type="file" hidden id="sheet" accept=".csv,.tsv,.txt" />
+  <input type="file" hidden id="sheet" accept=".csv,.tsv,.txt,.xlsx" />
   <script src="demo.js"></script>
+  <script src="vendor/fflate-0.8.3.js"></script>
+  <script src="spreadsheet.js"></script>
   <script src="studio.js"></script>
   <script src="anki.js"></script>
 </html>
