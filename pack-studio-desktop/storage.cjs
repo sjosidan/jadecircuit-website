@@ -181,6 +181,10 @@ function store(root) {
                 d.book?.sets.map((x) => x.section).filter(Boolean) || [],
               ),
             ],
+            destinations: d.book?.sets.map(s => ({
+              id:s.id,
+              label:[d.book.topics?.find(t=>t.id===s.topicId)?.title,s.section,s.title].filter(Boolean).join(" / "),
+            })),
             rounds: d.book?.sets.length || 1,
             listCount: d.book?.lists?.length || 0,
             archived: !!d.archived,

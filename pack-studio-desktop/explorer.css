@@ -151,10 +151,9 @@
 }
 #panes {
   display: grid;
-  grid-template-columns: clamp(164px, var(--tree), 24vw) 5px minmax(
-      0,
-      1fr
-    ) 5px clamp(270px, var(--editor), 34vw);
+  grid-template-columns:
+    clamp(164px, var(--tree), 24vw) 5px minmax(0, 1fr)
+    5px clamp(270px, var(--editor), 34vw);
   flex: 1;
   min-height: 0;
 }
@@ -660,10 +659,9 @@
     gap: 0;
   }
   #panes {
-    grid-template-columns: clamp(148px, var(--tree), 20vw) 5px minmax(
-        0,
-        1fr
-      ) 5px clamp(250px, var(--editor), 31vw);
+    grid-template-columns:
+      clamp(148px, var(--tree), 20vw) 5px minmax(0, 1fr)
+      5px clamp(250px, var(--editor), 31vw);
   }
 }
 
@@ -742,6 +740,111 @@
 }
 @container (max-width:520px) {
   #recordActions span {
+    display: none;
+  }
+}
+
+#folders #returnPack {
+  background: #e3efee;
+  border: 0;
+  color: #125c53;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0 8px 6px;
+  flex-shrink: 0;
+}
+.draggingRows header :is(#fresh, #drafts),
+.draggingRows #rowSend {
+  outline: 1px dashed #75c6ad;
+}
+#rowTools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 9px 7px;
+  container-type: inline-size;
+}
+#rowTools button {
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 12px;
+  padding: 3px 6px;
+  color: #235751;
+}
+#rowTools button:hover {
+  border-color: #c3d4d5;
+  background: #e0ebec;
+}
+#rowTools #rowSend {
+  background: #e4f1ef;
+  border-color: #c3dcd6;
+  color: #096154;
+  font-weight: 600;
+}
+#selectedRows {
+  color: #536a70;
+  font-size: 12px;
+  white-space: nowrap;
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+}
+#rows .record[draggable="true"] .cell:first-child {
+  cursor: grab;
+}
+#rows .record[aria-selected="true"] .cell:first-child {
+  background: #c1e4de;
+  color: #06483f;
+  font-weight: 600;
+}
+#rows .record.issue[aria-selected="true"] .cell:first-child {
+  box-shadow: inset 3px 0 #df983b;
+}
+.desktopApp #tree .dropTarget,
+.desktopApp #rowTools .dropTarget,
+.desktopApp header .dropTarget {
+  background: #0d7669 !important;
+  color: white !important;
+  outline: 2px solid #8ed2bc;
+}
+.desktopApp #tree .dropTarget small {
+  color: white;
+}
+#copyCards {
+  width: min(460px, 92vw);
+  border-radius: 8px;
+}
+#copyCards label {
+  display: block;
+  font-size: 13px;
+  margin: 14px 0;
+}
+#copyCards :is(input, select) {
+  width: 100%;
+  display: block;
+  margin-top: 6px;
+  padding: 8px;
+}
+#copyCards section {
+  margin-top: 22px;
+}
+#copyCards #copyConfirm {
+  background: var(--focus);
+  color: white;
+}
+#copySource {
+  overflow-wrap: anywhere;
+}
+@container (max-width:375px) {
+  #rowTools button {
+    padding-inline: 3px;
+  }
+  #rowTools #selectedRows {
+    font-size: 11px;
+  }
+}
+@container (max-width:320px) {
+  #selectedRows {
     display: none;
   }
 }

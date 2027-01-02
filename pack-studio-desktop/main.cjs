@@ -124,6 +124,10 @@ else {
       return require("./print.cjs")(model);
     });
     let lastExport;
+    drafts.embeddedPicture = (url) => {
+      const {data,type}=lib.picture(url);
+      return "data:"+type+";base64,"+data.toString("base64");
+    };
     drafts.showExport = () => {
       if (lastExport) shell.showItemInFolder(lastExport);
     };

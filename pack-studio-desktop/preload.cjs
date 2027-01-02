@@ -43,6 +43,7 @@ for (const method of [
   "nights",
   "deliver",
   "showExport",
+  "embeddedPicture",
   "block",
 ])
   drafts[method] = (...args) => {

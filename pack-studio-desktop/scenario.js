@@ -276,11 +276,57 @@
       if ($("rows").children.length > 45) throw Error("Too many mounted rows");
       $("viewport").dispatchEvent(new KeyboardEvent("keydown", { key: "End" }));
       if (i !== cards.length - 1) throw Error("Last card navigation failed");
+      const shortcut = (key) =>
+        $("viewport").dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key,
+            ctrlKey: true,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      shortcut("a");
+      if ($("selectedRows").textContent !== "4989 selected")
+        throw Error("Off-screen selection failed");
+      $("viewport").dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape" }),
+      );
       click("wrapRows");
       await wait(350);
       await check("general-end");
       click("showDetails");
       await check("general-wide", 960, 680);
+      for (let j = 0; j < 3; j++)
+        $("viewport").dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "ArrowUp",
+            shiftKey: true,
+            bubbles: true,
+          }),
+        );
+      if ($("selectedRows").textContent !== "4 selected")
+        throw Error("Range selection failed");
+      await check("selected", 1340, 860);
+      const transport = new DataTransfer();
+      const drag = (node, type) =>
+        node.dispatchEvent(
+          new DragEvent(type, {
+            dataTransfer: transport,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      drag($("rows").querySelector("[aria-selected=true]"), "dragstart");
+      drag($("fresh"), "dragover");
+      drag($("fresh"), "drop");
+      if (!$("copyCards").open) throw Error("Drop failed");
+      input("copyTitle", "Iceland and the islands");
+      await check("copy-to");
+      click("copyConfirm");
+      if (cards.length !== 4 || !cards.every((c) => c.src && c.original))
+        throw Error("Copied pack lost pictures");
+      click("returnPack");
+      if (cards.length !== 4989) throw Error("Source pack changed");
       window.packDesktop.deliver(
         "General regression",
         "pptx",

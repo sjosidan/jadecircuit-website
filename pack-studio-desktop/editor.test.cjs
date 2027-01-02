@@ -141,6 +141,170 @@ test("Explorer edits the selected card in sorted and filtered views and preserve
   assert.equal(b.run("current().original"), undefined);
   assert.ok(b.run("current().src"));
 });
+test("Explorer copies filtered ranges, dragged rows and snapshots across packs", async (t) => {
+  const { boot, db, archive, output } = setup(t);
+  const { w, run, el, input, click } = boot();
+  const cell = (j) =>
+    el("rows").querySelector('[data-row="' + j + '"] [data-col=q]');
+  function select(j, opts = {}) {
+    cell(j).dispatchEvent(
+      new w.MouseEvent("click", { bubbles: true, ...opts }),
+    );
+  }
+  const key = (key, opts = { ctrlKey: true }) =>
+    el("viewport").dispatchEvent(
+      new w.KeyboardEvent("keydown", {
+        key,
+        bubbles: true,
+        cancelable: true,
+        ...opts,
+      }),
+    );
+  click("libraryNew");
+  input("packName", "Countries");
+  input("newSection", "European cities");
+  click("make");
+  await run(
+    'parse("Front,Back\\nSweden,Stockholm\\nItaly,Rome\\nNorway,Oslo\\nFrance,Paris")',
+  );
+  click("saveDraft");
+  const source = db.list()[0].id;
+  select(0);
+  select(2, { shiftKey: true });
+  select(1, { ctrlKey: true });
+  assert.equal(el("selectedRows").textContent, "2 selected");
+  key("c");
+  assert.equal(el("rowPaste").textContent, "Paste 2");
+  input("a", "Changed after copy");
+  click("addRound");
+  input("roundName", "North");
+  click("applyRound");
+  key("v", { metaKey: true });
+  assert.equal(run("cards.map(c=>c.a).join()"), "Stockholm,Oslo");
+  assert.ok(
+    db.history(source).some((v) => v.note.startsWith("Before copying")),
+  );
+  const firstIds = run("cards.map(c=>c.id)");
+  const tree = (j) => el("tree").querySelector('[data-set="' + j + '"]');
+  tree(0).click();
+  input("find", "Paris");
+  key("a");
+  assert.equal(el("selectedRows").textContent, "1 selected");
+  const dataTransfer = { setData() {} };
+  const drag = (node, type) =>
+    node.dispatchEvent(
+      Object.assign(new w.Event(type, { bubbles: true, cancelable: true }), {
+        dataTransfer,
+      }),
+    );
+  drag(cell(3), "dragstart");
+  drag(tree(1), "dragover");
+  drag(tree(1), "drop");
+  assert.equal(run("cards.map(c=>c.a).join()"), "Stockholm,Oslo,Paris");
+  select(0);
+  key("ArrowDown", { shiftKey: true });
+  assert.equal(el("selectedRows").textContent, "2 selected");
+  click("rowSend");
+  input("copyTitle", "Independent");
+  click("copyConfirm");
+  assert.equal(el("title").value, "Independent");
+  assert.equal(run("cards.length"), 2);
+  assert.ok(run("cards.every(c=>c.id)"));
+  assert.ok(!firstIds.includes(run("cards[0].id")));
+  input("a", "Independent answer");
+  click("saveDraft");
+  const fresh = db.list().find((p) => !p.previous && p.title === "Independent");
+  assert.equal(db.load(source).cards.length, 7);
+  assert.equal(
+    db.load(source).cards.find((c) => c.id === firstIds[0]).a,
+    "Stockholm",
+  );
+  key("v");
+  assert.equal(run("cards.length"), 4);
+  click("rowSend");
+  input("copyPack", source);
+  el("copySet").selectedIndex = 1;
+  click("copyConfirm");
+  assert.equal(el("title").value, "Countries");
+  assert.equal(run("cards.length"), 5);
+  assert.equal(db.load(fresh.id).cards.length, 4);
+  click("returnPack");
+  assert.equal(el("title").value, "Independent");
+  click("returnPack");
+  assert.equal(el("title").value, "Countries");
+  click("export");
+  click("save");
+  const doc = await archive.ingest(output);
+  assert.equal(doc.book.sets[0].cardIds.length, 4);
+  assert.equal(doc.book.sets[1].cardIds.length, 5);
+  assert.equal(new Set(doc.cards.map((c) => c.id)).size, 9);
+  click("rowSend");
+  input("copyPack", fresh.id);
+  input("copySet", "");
+  input("copySetName", "Extra practice");
+  click("copyConfirm");
+  const updated = db.load(fresh.id);
+  assert.equal(updated.book.sets.length, 2);
+  assert.equal(updated.book.sets[1].title, "Extra practice");
+  assert.equal(updated.book.topics.length, 1);
+  assert.equal(updated.book.sets[1].cardIds.length, 1);
+});
+test(
+  "General v70 subset reopens with both sides, categorization and new identities",
+  { skip: !process.env.STUDIO_FIXTURE },
+  async (t) => {
+    const { boot, db, archive, output } = setup(t),
+      a = boot();
+    await a.w.openStudyFile(new Blob(["PK"]));
+    const original = db.list()[0].id;
+    const biggest = [...a.el("tree").querySelectorAll("button")].sort(
+      (x, y) =>
+        Number(y.lastChild.textContent) - Number(x.lastChild.textContent),
+    )[0];
+    biggest.click();
+    a.input("filter", "back");
+    const keys = [...a.el("rows").children]
+      .slice(0, 3)
+      .map((r) => Number(r.dataset.row));
+    assert.equal(keys.length, 3);
+    const originals = keys.map((k) => a.run("cards[" + k + "]"));
+    a.el("rows")
+      .querySelector('[data-row="' + keys[2] + '"] [data-col=a]')
+      .dispatchEvent(
+        new a.w.MouseEvent("click", { bubbles: true, shiftKey: true }),
+      );
+    assert.equal(a.el("selectedRows").textContent, "3 selected");
+    a.click("rowSend");
+    a.input("copyTitle", "Three places");
+    a.click("copyConfirm");
+    const b = boot();
+    assert.equal(b.el("title").value, "Three places");
+    b.click("export");
+    b.click("save");
+    const pack = await archive.ingest(output);
+    assert.equal(pack.cards.length, 3);
+    assert.equal(pack.book.sets[0].title, biggest.title);
+    assert.equal(pack.book.sets[0].section, a.el("section").value);
+    assert.equal(pack.book.topic.categoryId, "geography");
+    for (const [index, c] of pack.cards.entries()) {
+      const src = originals[index];
+      assert.notEqual(c.id, src.id);
+      assert.equal(c.q, src.q);
+      assert.equal(c.a, src.a);
+      assert.equal(c.explanation, src.explanation);
+      for (const field of ["src", "original"]) {
+        assert.ok(c[field]);
+        assert.notEqual(c[field], src[field]);
+        assert.ok(
+          archive
+            .picture(c[field])
+            .data.equals(archive.picture(src[field]).data),
+        );
+      }
+    }
+    assert.equal(db.load(original).cards.length, 24232);
+  },
+);
 test("night examples create a playable quiz and reusable weekly preset", async (t) => {
   const { run, w } = setup(t).boot();
   w.sample = fs.readFileSync("examples/first-night.csv", "utf8");

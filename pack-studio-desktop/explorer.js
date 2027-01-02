@@ -1,6 +1,19 @@
 // Desktop workspace. Card references and set order stay in StudioBook.
 // Only visible rows are mounted, even for an entire imported deck.
-function cardExplorer({ tag, act, guard, book, set, category, choose }) {
+function cardExplorer({
+  tag,
+  act,
+  guard,
+  book,
+  set,
+  category,
+  choose,
+  captureRows,
+  destinations,
+  pasteRows,
+  currentId,
+  reopen,
+}) {
   const main = document.querySelector("main"),
     article = main.querySelector("article");
   const shell = tag("div", "", "explorer");
@@ -9,6 +22,7 @@ function cardExplorer({ tag, act, guard, book, set, category, choose }) {
     <div id="panes">
       <nav id="folders">
         <div class="panelTitle">Explorer <span id="treeCount"></span></div>
+        <button id="returnPack" hidden></button>
         <input type="search" id="treeSearch" placeholder="Find a set…" aria-label="Find a study set">
         <div id="tree"></div>
         <div id="folderActions"></div>
@@ -17,6 +31,11 @@ function cardExplorer({ tag, act, guard, book, set, category, choose }) {
       <div id="records">
         <div class="panelTitle"><strong id="setName"></strong><span id="resultCount"></span><button id="wrapRows" aria-pressed="false">Wrap</button><button id="showDetails" aria-pressed="true">Editor</button></div>
         <div id="cardTools"></div>
+        <div id="rowTools">
+          <button id="rowAll" title="Select all matching rows">Select all</button><span id="selectedRows" aria-live="polite"></span>
+          <button id="rowCopy">Copy</button><button id="rowPaste">Paste</button>
+          <button id="rowSend" title="Create a new pack or copy to an existing pack">Copy to…</button>
+        </div>
         <div id="columnNames" class="columns"></div>
         <div id="viewport" tabindex="0" aria-label="Study cards" role="grid">
           <div id="rows"></div>
@@ -44,6 +63,14 @@ function cardExplorer({ tag, act, guard, book, set, category, choose }) {
       </div>
     </div>
     <div id="foot"></div>
+    <dialog id="copyCards">
+      <h2 id="copyHeading"></h2><p id="copySource"></p>
+      <label>Destination pack<select id="copyPack"></select></label>
+      <label id="newPackLabel">New pack name<input id="copyTitle" maxlength="70" placeholder="My study pack"></label>
+      <label id="copySetLabel">Destination set<select id="copySet"></select></label>
+      <label id="newSetLabel" hidden>New set name<input id="copySetName" maxlength="100"></label>
+      <section><div></div><button id="copyCancel">Cancel</button><button id="copyConfirm" class="primary">Create pack</button></section>
+    </dialog>
     <dialog id="pictureZoom"><section><h2 id="pictureName"></h2><div></div><button id="closeZoom">Close</button></section><img id="fullPicture" alt="Full size"></dialog>
     <input type="file" id="fileSide" accept="image/*" hidden>
     <dialog id="settings"><section><h2>Organize study sets</h2><div></div><button id="closeSettings">Done</button></section></dialog>`;
@@ -167,6 +194,9 @@ function cardExplorer({ tag, act, guard, book, set, category, choose }) {
         parent = group(parent, label, path.slice(0, n + 1), s === set());
       });
       const button = act("", () => choose(j));
+      dropZone(button, (batch) => {
+        if (s !== set()) transfer(batch, currentId(), s.id);
+      });
       button.dataset.set = j;
       button.title = s.title;
       button.append(
@@ -234,6 +264,253 @@ function cardExplorer({ tag, act, guard, book, set, category, choose }) {
     direction = 1,
     selectedField = "q",
     editing = null;
+  // Selection follows card objects, not recycled row positions. Ranges and
+  // transfers follow the visible order, including sorting and filtering.
+  const selected = new Set();
+  let anchor, clipboard, dragging, pending, activeCard;
+  function single(j) {
+    selected.clear();
+    anchor = cards[j];
+    if (anchor && order.includes(j)) selected.add(anchor);
+  }
+  function mark(j, event = {}) {
+    const toggle = event.ctrlKey || event.metaKey;
+    if (event.shiftKey && anchor) {
+      const a = order.indexOf(cards.indexOf(anchor)),
+        b = order.indexOf(j);
+      if (a >= 0 && b >= 0) {
+        if (!toggle) selected.clear();
+        for (let k = Math.min(a, b); k <= Math.max(a, b); k++)
+          selected.add(cards[order[k]]);
+        return;
+      }
+    }
+    if (toggle) {
+      anchor = cards[j];
+      if (selected.has(anchor)) selected.delete(anchor);
+      else selected.add(anchor);
+    } else single(j);
+  }
+  function selectionBar() {
+    const n = selected.size,
+      count = clipboard?.rows.length;
+    $("selectedRows").textContent = n + " selected";
+    $("rowCopy").disabled = $("rowSend").disabled = !n;
+    $("rowAll").disabled = !order.length;
+    $("rowPaste").disabled = !count;
+    $("rowPaste").textContent = count ? "Paste " + count : "Paste";
+    $("rowPaste").title = count
+      ? "Copy from " +
+        clipboard.title +
+        " / " +
+        clipboard.setName +
+        " into " +
+        set().title
+      : "Copy cards first";
+    $("rowAll").textContent = n && n === order.length ? "Clear" : "Select all";
+    for (const id of ["delete", "copyQuestion", "up", "down"]) {
+      if (n !== 1) $(id).disabled = true;
+      else
+        $(id).disabled =
+          id === "up"
+            ? !!sort || i === 0
+            : id === "down"
+              ? !!sort || i === cards.length - 1
+              : false;
+    }
+  }
+  const rowsSelected = () =>
+    order.map((j) => cards[j]).filter((c) => selected.has(c));
+  const capture = () => captureRows(rowsSelected());
+  function selectAll(clear = false) {
+    selected.clear();
+    if (!clear) for (const j of order) selected.add(cards[j]);
+    anchor = current();
+    paint();
+    viewport.focus({ preventScroll: true });
+  }
+  function copy() {
+    clipboard = capture();
+    selectionBar();
+    viewport.focus({ preventScroll: true });
+  }
+  let previousPack;
+  function returnButton() {
+    const button = $("returnPack");
+    button.hidden = !previousPack || previousPack.id === currentId();
+    if (!button.hidden) {
+      button.textContent = "← " + previousPack.title;
+      button.title = "Return to " + previousPack.title;
+    }
+  }
+  $("returnPack").onclick = () =>
+    guard(() => {
+      const from = { id: currentId(), title: $("title").value };
+      reopen(previousPack.id);
+      previousPack = from;
+      returnButton();
+    });
+  function transfer(batch, dest, target, title, newSet) {
+    const from = { id: currentId(), title: $("title").value };
+    sort = "";
+    $("treeSearch").value = "";
+    const copies = pasteRows(batch, dest, target, title, newSet);
+    if (from.id && currentId() !== from.id) previousPack = from;
+    returnButton();
+    selected.clear();
+    for (const c of copies) selected.add(c);
+    anchor = current();
+    buildTree();
+    paint();
+    viewport.focus({ preventScroll: true });
+  }
+  const dialog = $("copyCards");
+  function chooseDestination(batch, create = false) {
+    const packs = destinations();
+    pending = batch;
+    $("copyHeading").textContent =
+      "Copy " +
+      batch.rows.length +
+      (batch.rows.length === 1 ? " card" : " cards");
+    $("copySource").textContent =
+      "From " +
+      batch.title +
+      " / " +
+      batch.setName +
+      ". Originals stay in place.";
+    const pack = $("copyPack"),
+      target = $("copySet");
+    pack.replaceChildren(
+      new Option("＋ New pack", ""),
+      ...packs.map(
+        (p) =>
+          new Option(
+            p.title + (p.id === currentId() ? " (current)" : ""),
+            p.id,
+          ),
+      ),
+    );
+    pack.onchange = () => {
+      const item = packs.find((p) => p.id === pack.value);
+      $("newPackLabel").hidden = !!item;
+      $("copySetLabel").hidden = !item;
+      target.replaceChildren(
+        ...(item?.destinations || []).map((s) => new Option(s.label, s.id)),
+        new Option("＋ New set…", ""),
+      );
+      $("copySetName").value = batch.setName;
+      target.onchange = () => {
+        $("newSetLabel").hidden = !item || !!target.value;
+      };
+      target.onchange();
+      $("copyConfirm").textContent = item ? "Copy to set" : "Create pack";
+    };
+    pack.value = create
+      ? ""
+      : packs.find((p) => p.id !== currentId())?.id || "";
+    $("copyTitle").value = "";
+    pack.onchange();
+    dialog.showModal();
+    (pack.value ? target : $("copyTitle")).focus();
+  }
+  $("copyCancel").onclick = () => dialog.close();
+  dialog.onclose = () => {
+    pending = null;
+    viewport.focus({ preventScroll: true });
+  };
+  $("copyConfirm").onclick = () =>
+    guard(() => {
+      const pack = $("copyPack").value;
+      const title = pack ? "" : $("copyTitle").value.trim();
+      if (!pack && !title) return $("copyTitle").focus();
+      const target = $("copySet").value;
+      const newSet = pack && !target ? $("copySetName").value.trim() : "";
+      if (pack && !target && !newSet) return $("copySetName").focus();
+      transfer(pending, pack, target, title, newSet);
+      dialog.close();
+    });
+  $("copyTitle").onkeydown = (e) => {
+    if (e.key === "Enter") $("copyConfirm").click();
+  };
+  $("rowAll").onclick = () => selectAll(selected.size === order.length);
+  $("rowCopy").onclick = () => guard(copy);
+  $("rowSend").onclick = () => guard(() => chooseDestination(capture(), true));
+  $("rowPaste").onclick = () => guard(() => transfer(clipboard));
+  viewport.setAttribute("aria-multiselectable", "true");
+  // Card shortcuts never intercept native text editing.
+  document.addEventListener("keydown", (e) => {
+    if (
+      e.defaultPrevented ||
+      !(e.ctrlKey || e.metaKey) ||
+      e.altKey ||
+      document.querySelector("dialog[open]") ||
+      e.target.closest?.("input,textarea,select,[contenteditable]")
+    )
+      return;
+    const key = e.key.toLowerCase();
+    if (key === "a") selectAll();
+    else if (key === "c" && selected.size) guard(copy);
+    else if (key === "v" && clipboard) guard(() => transfer(clipboard));
+    else return;
+    e.preventDefault();
+  });
+  const type = "application/x-quizready-rows";
+  function endDrag() {
+    dragging = null;
+    shell
+      .querySelectorAll(".dropTarget")
+      .forEach((e) => e.classList.remove("dropTarget"));
+    document.body.classList.remove("draggingRows");
+  }
+  body.ondragstart = (e) => {
+    const row = e.target.closest(".record");
+    if (!row || editing) {
+      e.preventDefault();
+      return;
+    }
+    const card = cards[Number(row.dataset.row)];
+    dragging = guard(() =>
+      selected.has(card) ? capture() : captureRows([card]),
+    );
+    if (!dragging) {
+      e.preventDefault();
+      return;
+    }
+    e.dataTransfer.effectAllowed = "copy";
+    e.dataTransfer.setData(type, String(dragging.rows.length));
+    document.body.classList.add("draggingRows");
+  };
+  body.ondragend = endDrag;
+  function dropZone(node, onDrop) {
+    node.ondragover = (e) => {
+      if (!dragging) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.dataTransfer.dropEffect = "copy";
+      node.classList.add("dropTarget");
+    };
+    node.ondragleave = () => node.classList.remove("dropTarget");
+    node.ondrop = (e) => {
+      if (!dragging) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const batch = dragging;
+      endDrag();
+      guard(() => onDrop(batch));
+    };
+  }
+  dropZone($("rowSend"), (batch) => chooseDestination(batch, true));
+  dropZone($("fresh"), (batch) => chooseDestination(batch, true));
+  dropZone($("drafts"), (batch) => chooseDestination(batch));
+  $("tree").addEventListener(
+    "dragover",
+    (e) => {
+      if (!dragging) return;
+      const folder = e.target.closest("summary");
+      if (folder) folder.parentElement.open = true;
+    },
+    true,
+  );
   const cols = [
     ["", "#"],
     ["src", "Front"],
@@ -304,6 +581,14 @@ function cardExplorer({ tag, act, guard, book, set, category, choose }) {
     $("setName").title = set().title;
     body.style.height = order.length * height + "px";
     viewport.setAttribute("aria-rowcount", order.length);
+    if (reset || activeCard !== current()) {
+      single(i);
+      activeCard = current();
+    } else {
+      const visible = new Set(order.map((j) => cards[j]));
+      for (const card of selected)
+        if (!visible.has(card)) selected.delete(card);
+    }
     const pos = order.indexOf(i);
     $("details").classList.toggle("noSelection", pos < 0);
     if (pos < 0) $("index").textContent = "No card selected";
@@ -326,7 +611,11 @@ function cardExplorer({ tag, act, guard, book, set, category, choose }) {
       paint();
     }
   }
-  function select(j, key) {
+  function select(j, key, event) {
+    mark(j, event);
+    if (selected.size && !selected.has(cards[j]))
+      j = order.find((n) => selected.has(cards[n]));
+    activeCard = cards[j];
     if (key === "q" || key === "a") selectedField = key;
     if (j !== i) {
       i = j;
@@ -337,6 +626,7 @@ function cardExplorer({ tag, act, guard, book, set, category, choose }) {
   }
   function paint() {
     if (editing) return;
+    selectionBar();
     shell.style.setProperty(
       "--gutter",
       viewport.offsetWidth - viewport.clientWidth + "px",
@@ -365,7 +655,7 @@ function cardExplorer({ tag, act, guard, book, set, category, choose }) {
         old.front === c.src &&
         old.back === c.original
       ) {
-        old.setAttribute("aria-selected", j === i);
+        old.setAttribute("aria-selected", selected.has(c));
         old.setAttribute("aria-rowindex", n + 1);
         old.style.top = n * height + "px";
         old.classList.toggle("issue", !valid(c) || !!c.photoMissing);
@@ -378,12 +668,13 @@ function cardExplorer({ tag, act, guard, book, set, category, choose }) {
         continue;
       }
       const row = tag("div", "", "columns record");
+      row.draggable = true;
       row.card = c;
       row.front = c.src;
       row.back = c.original;
       row.dataset.row = j;
       row.setAttribute("role", "row");
-      row.setAttribute("aria-selected", j === i);
+      row.setAttribute("aria-selected", selected.has(c));
       row.setAttribute("aria-rowindex", n + 1);
       row.style.top = n * height + "px";
       row.classList.toggle("issue", !valid(c) || !!c.photoMissing);
@@ -395,6 +686,7 @@ function cardExplorer({ tag, act, guard, book, set, category, choose }) {
         else if (key === "src" || key === "original") {
           if (c[key]) {
             const image = tag("img", "");
+            image.draggable = false;
             image.src = c[key];
             image.alt = label;
             cell.append(image);
@@ -426,11 +718,11 @@ function cardExplorer({ tag, act, guard, book, set, category, choose }) {
   $("next").onclick = () => step(1);
   $("continue").onclick = () =>
     order.indexOf(i) === order.length - 1 ? $("play").click() : step(1);
-  function step(delta) {
+  function step(delta, event) {
     const n = order.indexOf(i);
     const target =
       order[Math.max(0, Math.min(order.length - 1, n < 0 ? 0 : n + delta))];
-    if (target !== undefined) select(target);
+    if (target !== undefined) select(target, undefined, event);
   }
   function editCell(initial) {
     if (!order.includes(i) || editing) return;
@@ -501,7 +793,11 @@ function cardExplorer({ tag, act, guard, book, set, category, choose }) {
       lastClick.key === key &&
       e.timeStamp - lastClick.time < 450;
     lastClick = { j, key, time: e.timeStamp };
-    select(j, key);
+    select(j, key, e);
+    if (e.shiftKey || e.ctrlKey || e.metaKey) {
+      lastClick = null;
+      return;
+    }
     if (key === "original" || key === "src") {
       if (current()[key]) zoom(key);
       else pickSide(key);
@@ -517,7 +813,8 @@ function cardExplorer({ tag, act, guard, book, set, category, choose }) {
       Home: -order.length,
       End: order.length,
     }[e.key];
-    if (delta !== undefined) step(delta);
+    if (delta !== undefined) step(delta, e);
+    else if (e.key === "Escape") select(i);
     else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       selectedField = e.key === "ArrowLeft" ? "q" : "a";
       paint();
@@ -659,6 +956,9 @@ function cardExplorer({ tag, act, guard, book, set, category, choose }) {
     const c = current(),
       changed = lastSet !== set() || lastBook !== book();
     if (changed) {
+      activeCard = null;
+      anchor = null;
+      returnButton();
       if (lastBook !== book()) $("treeSearch").value = "";
       lastSet = set();
       lastBook = book();

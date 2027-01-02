@@ -110,6 +110,38 @@
   $("play").textContent = "▷ Study";
   $("storageNote").textContent =
     "Release a version to share a file. Drafts and quiz nights stay on this computer.";
+  function copyTopic(dest, item) {
+    const k = item.categoryId;
+    const { sections, ...cat } =
+      item.category ||
+      (Object.hasOwn(subjects, k)
+        ? subjects[k]
+        : {
+            id: k,
+            title: k === "general" ? "General" : k,
+            icon: "🧠",
+            color: "#176451",
+          });
+    if (!dest.categories.some((c) => c.id === k)) dest.categories.push(cat);
+    const topic = {
+      id: uid(),
+      title: item.topicName,
+      categoryId: k,
+      tags: [],
+      color: cat.color,
+      icon: cat.icon,
+    };
+    dest.topics.push(topic);
+    return topic;
+  }
+  function copySet(item, topic, title) {
+    return {
+      ...B.round(title),
+      topicId: topic.id,
+      section: item.section,
+      multi: !!item.multi,
+    };
+  }
   function assemble(title, selection) {
     mustSave();
     const fresh = B.create(),
@@ -135,34 +167,10 @@
       const tk = item.draft + "/" + item.topicId,
         sk = item.draft + "/" + item.setId;
       if (!topics.has(tk)) {
-        const k = item.categoryId;
-        const { sections, ...cat } = Object.hasOwn(subjects, k)
-          ? subjects[k]
-          : {
-              id: k,
-              title: k === "general" ? "General" : k,
-              icon: "🧠",
-              color: "#176451",
-            };
-        if (!fresh.categories.some((c) => c.id === k))
-          fresh.categories.push(cat);
-        const topic = {
-          id: uid(),
-          title: item.topicName,
-          categoryId: k,
-          tags: [],
-          color: cat.color,
-          icon: cat.icon,
-        };
-        topics.set(tk, topic);
-        fresh.topics.push(topic);
+        topics.set(tk, copyTopic(fresh, item));
       }
       if (!sets.has(sk)) {
-        const group = {
-          ...B.round(item.setName),
-          topicId: topics.get(tk).id,
-          section: item.section,
-        };
+        const group = copySet(item, topics.get(tk), item.setName);
         sets.set(sk, group);
         fresh.sets.push(group);
       }
@@ -317,39 +325,63 @@
     await db.distribute("stop");
   }
   $("shareStop").onclick = stopShare;
-  $("receipt").oncancel = e => { if ($("dismissReceipt").disabled) e.preventDefault(); };
+  $("receipt").oncancel = (e) => {
+    if ($("dismissReceipt").disabled) e.preventDefault();
+  };
   $("receipt").onclose = () => {
-    if (!distribution.hidden && db.distribute && !$("shareStop").hidden) stopShare().catch(() => {});
+    if (!distribution.hidden && db.distribute && !$("shareStop").hidden)
+      stopShare().catch(() => {});
   };
   $("shareCopy").onclick = async () => {
     try {
       await navigator.clipboard.writeText($("shareUrl").value);
       $("shareCopy").textContent = "Copied";
-    } catch { $("shareUrl").select(); }
+    } catch {
+      $("shareUrl").select();
+    }
   };
   async function sendPack(wifi) {
-    $("shareWifi").disabled = $("shareGithub").disabled = $("dismissReceipt").disabled = true;
+    $("shareWifi").disabled =
+      $("shareGithub").disabled =
+      $("dismissReceipt").disabled =
+        true;
     try {
       await stopShare();
-      $("shareStatus").textContent = wifi ? "Starting transfer…" : "Checking your GitHub account…";
-      const result = await db.distribute(wifi ? $("sharePlatform").value : "github",
-        wifi ? $("shareNetwork").value : $("shareRepo").value.trim());
-      if (!result) { clearLink(); return; }
-      if (!$("receipt").open) { await stopShare(); return; }
+      $("shareStatus").textContent = wifi
+        ? "Starting transfer…"
+        : "Checking your GitHub account…";
+      const result = await db.distribute(
+        wifi ? $("sharePlatform").value : "github",
+        wifi ? $("shareNetwork").value : $("shareRepo").value.trim(),
+      );
+      if (!result) {
+        clearLink();
+        return;
+      }
+      if (!$("receipt").open) {
+        await stopShare();
+        return;
+      }
       if (wifi) {
         $("shareStop").hidden = false;
-        expiry = setTimeout(() => { clearLink(); $("shareStatus").textContent = "Transfer expired."; }, result.expires - Date.now());
+        expiry = setTimeout(() => {
+          clearLink();
+          $("shareStatus").textContent = "Transfer expired.";
+        }, result.expires - Date.now());
       } else localStorage.setItem("releaseRepo", $("shareRepo").value.trim());
       $("shareStatus").textContent = wifi
         ? "Scan with your phone camera, download, then choose Study packs → Import. Keep this window open."
-        : "Published. In Study packs → Add library, enter " + result.slug + " or paste the link below.";
+        : "Published. In Study packs → Add library, enter " +
+          result.slug +
+          " or paste the link below.";
       $("shareCode").src = result.qr;
       $("shareUrl").value = result.url;
       $("shareCopy").textContent = "Copy link";
       $("shareResult").hidden = false;
-      $("shareResult").scrollIntoView({block:"nearest"});
-    } catch (e) { $("shareStatus").textContent = e.message; }
-    finally {
+      $("shareResult").scrollIntoView({ block: "nearest" });
+    } catch (e) {
+      $("shareStatus").textContent = e.message;
+    } finally {
       $("shareWifi").disabled = !$("shareNetwork").value;
       $("shareGithub").disabled = $("dismissReceipt").disabled = false;
     }
@@ -357,21 +389,32 @@
   $("shareWifi").onclick = () => sendPack(true);
   $("shareGithub").onclick = () => sendPack(false);
   function receipt(filename, message) {
-    distribution.hidden = !db.distribute || !filename.toLowerCase().endsWith(".quizpack");
+    distribution.hidden =
+      !db.distribute || !filename.toLowerCase().endsWith(".quizpack");
     if (!distribution.hidden) {
       clearLink();
       $("shareRepo").value = localStorage.getItem("releaseRepo") || "";
       $("shareWifi").disabled = $("shareGithub").disabled = true;
-      db.distribute("addresses").then(({rows,archive,harmony}) => {
-        $("shareGithub").disabled = false;
-        $("sharePlatform").value = "wifi";
-        $("shareEdition").hidden = !archive;
-        $("sharePlatform").options[1].disabled = !harmony;
-        $("sharePlatform").options[1].textContent = harmony ? "Huawei · drill cards only" : "Huawei · unavailable for this archive";
-        $("shareNetwork").replaceChildren(...rows.map(x => new Option(x.name + " · " + x.address, x.address)));
-        $("shareWifi").disabled = !rows.length;
-        if (!rows.length) $("shareStatus").textContent = "Connect to a private network to share via Wi-Fi.";
-      }).catch(e => $("shareStatus").textContent = e.message);
+      db.distribute("addresses")
+        .then(({ rows, archive, harmony }) => {
+          $("shareGithub").disabled = false;
+          $("sharePlatform").value = "wifi";
+          $("shareEdition").hidden = !archive;
+          $("sharePlatform").options[1].disabled = !harmony;
+          $("sharePlatform").options[1].textContent = harmony
+            ? "Huawei · drill cards only"
+            : "Huawei · unavailable for this archive";
+          $("shareNetwork").replaceChildren(
+            ...rows.map(
+              (x) => new Option(x.name + " · " + x.address, x.address),
+            ),
+          );
+          $("shareWifi").disabled = !rows.length;
+          if (!rows.length)
+            $("shareStatus").textContent =
+              "Connect to a private network to share via Wi-Fi.";
+        })
+        .catch((e) => ($("shareStatus").textContent = e.message));
     }
     $("savedName").textContent = filename;
     $("shareInfo").textContent = message;
@@ -1064,8 +1107,137 @@
       schedule();
       $("roundEdit").close();
     });
+  // Keep the clipboard in Studio. Library images are immutable references until
+  // export, so copying thousands of rows doesn't decode all the JPEGs.
+  function captureRows(rows) {
+    if (!rows.length) throw Error("Select cards first.");
+    if (rows.some((c) => c.extra?.audio || c.extra?.audioReveal))
+      throw Error(
+        "This selection includes audio. Select text and picture cards only.",
+      );
+    return structuredClone({
+      rows,
+      source: id,
+      title: $("title").value,
+      setId: set().id,
+      setName: set().title,
+      section: set().section,
+      multi: $("multi").checked,
+      topicId: book.topic.id,
+      topicName: book.topic.title || $("title").value,
+      categoryId: book.topic.categoryId || "general",
+      category: book.categories?.find((c) => c.id === book.topic.categoryId),
+    });
+  }
+  function destinations() {
+    mustSave(true);
+    return db
+      .list()
+      .filter(
+        (d) => !d.error && !d.archived && !d.previous && d.destinations?.length,
+      );
+  }
+  function pasteRows(
+    batch,
+    destination = id,
+    target = set().id,
+    title,
+    newSet,
+  ) {
+    mustSave(true);
+    if (title) {
+      const { rows, source, ...info } = batch;
+      assemble(
+        title,
+        structuredClone(rows).map((card) => ({ ...info, draft: source, card })),
+      );
+      return cards;
+    }
+    // Older, single-topic packs require embedded media instead of archive URLs.
+    const incoming =
+      destination && destination !== id ? db.load(destination) : null;
+    const dest = incoming ? incoming.book : book;
+    const j = newSet
+      ? dest.sets.length
+      : dest.sets.findIndex((s) => s.id === target);
+    if (j < 0 || incoming?.archived)
+      throw Error("Choose an available destination set.");
+    const copies = structuredClone(batch.rows);
+    for (const card of copies) {
+      card.id = "q-" + uid();
+      if (card.extra) {
+        delete card.extra.homeSetId;
+        delete card.extra.legacyId;
+      }
+      if (!dest.library)
+        for (const key of ["src", "original"])
+          if (card[key]?.startsWith("qrmedia://"))
+            card[key] = db.embeddedPicture(card[key]);
+    }
+    db.checkpoint(
+      incoming?.id || id,
+      "Before copying " +
+        copies.length +
+        " cards into " +
+        (newSet || dest.sets[j].title),
+    );
+    if (newSet) {
+      const topic = dest.library
+        ? dest.topics.find(
+            (t) =>
+              t.categoryId === batch.categoryId && t.title === batch.topicName,
+          ) || copyTopic(dest, batch)
+        : dest.topic;
+      dest.sets.push(copySet(batch, topic, newSet));
+    }
+    if (incoming) install(incoming);
+    if (active !== j) focusRound(j);
+    const first = cards[0];
+    if (
+      cards.length === 1 &&
+      ![
+        first.q,
+        first.a,
+        first.hint,
+        first.aliases,
+        first.tags,
+        first.explanation,
+        first.src,
+        first.original,
+        first.filename,
+        first.trapAnswers?.join(""),
+        first.extra?.audio,
+        first.extra?.audioReveal,
+        first.extra?.notes,
+        first.photoMissing,
+      ].some(Boolean)
+    )
+      cards = [];
+    i = cards.length;
+    cards = cards.concat(copies);
+    $("find").value = $("filter").value = "";
+    change();
+    render();
+    mustSave(true);
+    return copies;
+  }
   const explorer = cardExplorer({
-    tag, act, guard, book: () => book, set, category,
+    tag,
+    act,
+    guard,
+    book: () => book,
+    set,
+    category,
+    captureRows,
+    destinations,
+    pasteRows,
+    currentId: () => id,
+    reopen(source) {
+      mustSave();
+      const draft = db.load(source);
+      if (draft.archived) throw Error("This pack is archived.");
+      install(draft);
+    },
     choose(j) {
       sync();
       focusRound(j);
