@@ -102,9 +102,25 @@ test("print model contains no clues, key, instructions or images and splits long
     m = paper.model(n);
   assert.doesNotMatch(html + JSON.stringify(m), /SECRET|CLUE|KEY|IMAGE/);
   assert.equal(html.match(/class="line"/g).length, 43);
-  assert.equal(paper.pages(m).length, 3);
-  assert.equal(html.match(/Team name/g).length, 3);
+  assert.equal(paper.pages(m).length, 2);
+  assert.equal(html.match(/Team name/g).length, 2);
   assert.ok(html.includes("/ 46"));
   n.paper = "round";
   assert.equal(paper.pages(paper.model(n)).length, 4);
+});
+
+test("five ten-question rounds fit on two sides with five rows per column", () => {
+  const n = N.create();
+  n.rounds = Array.from({ length: 5 }, (_, i) => ({
+    name: "Round " + (i + 1),
+    questions: Array(10).fill({ q: "Private", a: "Hidden" }),
+  }));
+  for (const stock of ["A4", "Letter"]) {
+    n.stock = stock;
+    const m = paper.model(n), html = paper.render(m);
+    assert.deepEqual(paper.pages(m).map(page => page.map(r => r.number)), [[1, 2, 3], [4, 5]]);
+    assert.equal(html.match(/repeat\(5,auto\)/g).length, 5);
+    assert.equal(html.match(/class="line"/g).length, 50);
+    assert.doesNotMatch(html, /Private|Hidden/);
+  }
 });

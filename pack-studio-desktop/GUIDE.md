@@ -6,7 +6,7 @@
 2. Open **Weekly quiz…**. Choose a venue or enter its name. For each round choose the question count, source pack, text or pictures, and optional search words. Leave the pack filter on **All active packs** to combine libraries. Keep different venues under distinct names.
 3. Set **New date** to the date you will play. It defaults to a week after **This night**. Choose **Create fresh night**. Studio saves a separate project. Round order, theme, instructions, scoring, breaks, backgrounds and question filters carry over. The original stays intact. If a round runs short, reduce the count or broaden its filter. Studio will never automatically fall back to played cards.
 4. Review the draws. Keywords search titles, prompts, answers, explanations and tags. For a more tightly themed round use a dedicated source pack. The draw uses individual text and picture cards. Add lists or hand-written questions yourself. Check connections, tie-breakers and other linked questions manually.
-5. Choose **Questions only** for a separate projector deck. Use **Team sheets…** for a PDF on A4 or US Letter with the team name on every page, score boxes and numbered writing lines. Fit rounds together to save paper or start each on a new page for collection after each round. Long rounds continue with their original numbering. Print one set per team. The host kit includes the PDF as well as the HTML sheet and private key.
+5. Choose **Questions only** for a separate projector deck. Use **Team sheets…** for a PDF on A4 or US Letter with the team name on every page, score boxes and numbered writing lines. Use two columns to fit five ten-question rounds on one double-sided sheet (flip on the long edge) or start each on a new page for collection after each round. Long rounds continue with their original numbering. Print one set per team. The host kit includes the PDF as well as the HTML sheet and private key.
 6. After the event, open **Weekly quiz… → Mark as hosted**. Only record the questions actually used. Remove skipped ones from the night first. Under **Venue history**, Undo removes a mistaken entry. Generating, printing and exporting never mark a night as played.
 7. Next week, open the saved night, check the venue and date, then choose **Create fresh night** again. A template file is optional.
 
@@ -16,14 +16,14 @@
 
 Use **Export → Weekly template** to save a separate .pptx file with a cover and round headings. This is a reusable outline. The ordinary PowerPoint export is the show for the projector. You can edit the template's title, instructions and slide background pictures in PowerPoint. Retain the notes with each slide if you want the draw settings to survive. Import it back through **Quiz nights → Import…**. Studio reads divider order, text and supported embedded slide background images. It regenerates the question layouts in its own style. Master slides, animations, fonts and arbitrary objects from external decks are not replicated.
 
-The sample **Weekly-Pub-Quiz.pptx** has five rounds of ten. The music and history rounds use keyword filters and the picture round uses four pictures per slide. Change any source or count in Weekly quiz before drawing. The accompanying PDF sheets match this unmodified structure. Generate fresh sheets from the app after changing names, counts or points.
+The sample **Weekly-Pub-Quiz.pptx** has five rounds of ten. The music and history rounds use keyword filters and the picture round uses one picture per slide. Change any source or count in Weekly quiz before drawing. The accompanying PDF sheets match this unmodified structure. Generate fresh sheets from the app after changing names, counts or points.
 
 
 ## Try a night in five minutes
 
 1. Open **Quiz nights → Import…** and choose [first-night.csv](examples/first-night.csv). This creates a separate night with seven questions. Switch the first round to **Four choices**. The second is a connection round. Keep it on **One question**.
 2. Give the night a title. Enter the rules for the current round in **Opening slide instructions**. Try a theme and add a landscape background under **Entire night**. Use **This round** to override it. Studio crops and darkens backgrounds for readability. Keep logos away from the edges.
-3. Select **At the end** for answers and try **Preview all slides**. Check the answer lettering, order and line breaks. Export a **Host kit** for the person running the event.
+3. Select **At the end** for answers and try **Preview all slides**. Each reveal repeats the question and its picture first, then shows the answer with the reveal image or the original clue if there is only one picture. Check the answer lettering, order and line breaks. Export a **Host kit** for the person running the event.
 4. For the screen, select **Questions only** and export a separate **PowerPoint**. The file has editable text and embedded pictures. The host kit still contains answers. Open the team sheet HTML in a browser and print or save it as PDF.
 5. Next week use **Reuse format** to start with empty rounds. **Duplicate night** keeps the questions too.
 

@@ -14,11 +14,12 @@
     },
     {
       "name": "Picture board",
-      "layout": "grid",
+      "layout": "single",
+      "recipe": { "count": 10, "kind": "picture" },
       "info": "Identify each picture. Match the numbers on screen to your sheet.",
       "points": 1,
       "pause": true,
-      "breakText": "Hand in your first two rounds. Back in ten minutes."
+      "breakText": "Keep your sheet. Back in ten minutes."
     },
     {
       "name": "Pick a letter",

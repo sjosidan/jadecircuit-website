@@ -158,13 +158,13 @@ ipcMain.handle("check", async (e, name, width, height) => {
       const slides = Object.keys(unzip(read("general.pptx"))).filter((k) =>
         /^ppt\/slides\/slide\d+\.xml$/.test(k),
       );
-      assert.equal(slides.length, 106);
+      assert.equal(slides.length, 163);
       // Only the test's own asset cache, never the source pack.
       fs.rmSync(path.join(root, "drafts", "libraries"), {
         recursive: true,
         force: true,
       });
-      console.log("General v70 · 50 questions · 106 slides");
+      console.log("General v70 · 50 questions · 163 slides");
     }
     app.exit(0);
     return;

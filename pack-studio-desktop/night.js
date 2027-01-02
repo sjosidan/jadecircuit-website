@@ -251,6 +251,13 @@ const Night = (() => {
           label: label === r.name ? label : label + "   /   " + r.name,
           ordinal: j + 1 + " / " + r.questions.length,
         };
+        const prompt = {
+          ...base,
+          type: "question",
+          title: c.q,
+          picture: c.src,
+          sub: c.listPrompt !== c.q ? c.listPrompt : "",
+        };
         if (r.layout === "grid") {
           if (j % 4 === 0) {
             const group = r.questions.slice(j, j + 4);
@@ -279,19 +286,11 @@ const Night = (() => {
                 r.name +
                 ".",
             );
-          out.push({
-            ...base,
-            type: "question",
-            title: c.q,
-            picture: c.src,
-            sub: options
-              ? options.join("\n")
-              : c.listPrompt !== c.q
-                ? c.listPrompt
-                : "",
-          });
+          if (options) prompt.sub = options.join("\n");
+          out.push(prompt);
         }
-        answers.push({
+        // Replay each card individually, even when the live round used a grid.
+        answers.push(prompt, {
           ...base,
           type: "answer",
           title: answerLabel(r, c),

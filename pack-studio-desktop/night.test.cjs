@@ -33,9 +33,14 @@ test("player deck omits answers and reveal media, team sheet omits key", () => {
     ["title", "intro", "question", "break", "intro", "question", "end"],
   );
   n.answers = "round";
-  assert.equal(N.slides(n)[4].title, "Stockholm");
+  assert.deepEqual(N.slides(n)[4], N.slides(n)[2]);
+  assert.equal(N.slides(n)[5].title, "Stockholm");
   n.answers = "end";
-  assert.equal(N.slides(n)[6].type, "mark");
+  const slides = N.slides(n);
+  assert.equal(slides[6].type, "mark");
+  assert.deepEqual(slides[10], slides[5]);
+  assert.equal(slides[10].picture, image);
+  assert.equal(slides[11].picture, "reveal");
 });
 test("grid splits at four, choices require four distinct values", () => {
   const n = fixture(),

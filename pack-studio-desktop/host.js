@@ -28,7 +28,7 @@ function createHost({ db, act, tag, choices, uid, find, guard, deliver }) {
   const paperSettings = tag("section", "");
   paperSettings.id = "paperSettings";
   paperSettings.innerHTML =
-    '<label>Paper<select id="paperStock"><option>A4</option><option>Letter</option></select></label><label>Rounds<select id="paperMode"><option value="compact">Fit together</option><option value="round">Start on new page</option></select></label>';
+    '<label>Paper<select id="paperStock"><option>A4</option><option>Letter</option></select></label><label>Rounds<select id="paperMode"><option value="compact">Two columns · fit together</option><option value="round">Start on new page</option></select></label>';
   $("nhNotice").before(paperSettings);
   $("paperStock").onchange = $("paperMode").onchange = () => {
     n.stock = $("paperStock").value;

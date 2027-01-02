@@ -95,7 +95,8 @@ test("night examples create a playable quiz and reusable weekly preset", async (
   );
   const preset = run("Night.importProject(preset)");
   assert.equal(preset.rounds.length, 5);
-  assert.equal(preset.rounds[1].layout, "grid");
+  assert.equal(preset.rounds[1].layout, "single");
+  assert.equal(preset.rounds[1].recipe.kind, "picture");
   assert.equal(preset.rounds[4].points, 2);
   assert.ok(preset.rounds.every((r) => r.questions.length === 0));
 });
