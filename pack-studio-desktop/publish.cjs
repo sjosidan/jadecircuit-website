@@ -84,12 +84,13 @@ function harmonyFile(file, doc) {
   fs.writeFileSync(dest,bytes);
   return {path:dest,size:bytes.length,sha256:crypto.createHash("sha256").update(bytes).digest("hex")};
 }
-async function publish(file, repo, confirm, cli = gh) {
+async function checkRepository(repo, cli = gh, owner) {
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(repo))
     throw Error("Enter only the repository name in your own account.");
-  if (/^quizready-/i.test(file.meta.id)) throw Error("Create a separate personal pack ID before publishing.");
+
   const api = async endpoint => JSON.parse(await cli("api", endpoint));
   const me = await api("user");
+  if (owner && owner !== me.login) throw Error("GitHub account changed. Connect the repository again.");
   const slug = me.login + "/" + repo;
   const base = "repos/" + slug;
   const info = await api(base);
@@ -110,9 +111,14 @@ async function publish(file, repo, confirm, cli = gh) {
     if (catalog.kind !== "quizready-pack-catalog" || catalog.formatVersion !== 1 || !Array.isArray(catalog.packs))
       throw Error("Invalid existing catalogue. Nothing was published.");
     packs = catalog.packs;
-    if (packs.some(p => p.id === file.meta.id && p.version >= file.meta.version))
-      throw Error("Release a higher version of this pack.");
   }
+  return {slug, latest, last, packs};
+}
+async function publish(file, repo, confirm, cli = gh, owner) {
+  if (/^quizready-/i.test(file.meta.id)) throw Error("Create a separate personal pack ID before publishing.");
+  const {slug, latest, last, packs} = await checkRepository(repo,cli,owner);
+  if (packs.some(p => p.id === file.meta.id && p.version >= file.meta.version))
+      throw Error("Release a higher version of this pack.");
   if (!await confirm(slug)) return null;
   const stamp = new Date().toISOString();
   const tag = "qr-library-" + stamp.replace(/\D/g,"") + "-" + crypto.randomBytes(4).toString("hex");
@@ -140,7 +146,19 @@ function publisher(app, ipcMain, dialog, window, home) {
   function stop() { share?.stop(); share = null; }
   app.on("before-quit", () => { stop(); fs.rmSync(root,{recursive:true,force:true}); });
   ipcMain.handle("pack-distribution", async (e, action, value) => {
-    if (!window() || window().isDestroyed() || e.sender !== window().webContents || e.senderFrame?.url !== home || !file)
+    if (!window() || window().isDestroyed() || e.sender !== window().webContents || e.senderFrame?.url !== home)
+      throw Error("Invalid Studio window.");
+    if(action==="installCLI"||action==="newRepo"){
+      await require("electron").shell.openExternal(action==="installCLI"?"https://cli.github.com/":"https://github.com/new");
+      return;
+    }
+    if(action==="account")return JSON.parse(await gh("api","user")).login;
+    if(action==="verify"){
+      const {slug}=await checkRepository(value);
+      await gh("api","repos/"+slug+"/commits?per_page=1","--jq",".[0].sha");
+      return slug;
+    }
+    if (!file)
       throw Error(stagingFailed ? "File saved. Cannot prepare sharing. Check temporary disk space." : "Release a study pack first.");
     if (action === "stop") return stop();
     if (busy) throw Error("A transfer is already starting.");
@@ -155,12 +173,16 @@ function publisher(app, ipcMain, dialog, window, home) {
         const {url,qr,expires} = share;
         return {url,qr,expires};
       }
-      if (action === "github") return await publish(file,value, async slug =>
+      if (action === "github") {
+        const parts=String(value).split("/");
+        if(parts.length!==2||!parts[0])throw Error("Connect a GitHub repository first.");
+        return await publish(file,parts[1], async slug =>
         (await dialog.showMessageBox(window(), {
           type:"warning", buttons:["Cancel","Publish publicly"], defaultId:0,cancelId:0,
           message:"Publish " + file.meta.title + " v" + file.meta.version + " to " + slug + "?",
           detail:"Anyone can download the questions, answers, included pictures and release note. Only publish material you can share publicly.",
-        })).response === 1);
+        })).response === 1,gh,parts[0]);
+      }
       throw Error("Unknown destination.");
     } finally { busy = false; }
   });
@@ -193,4 +215,4 @@ function publisher(app, ipcMain, dialog, window, home) {
     catch { file = null; stagingFailed = true; }
   };
 }
-module.exports = { publisher, publish, wifi, harmonyFile };
+module.exports = { checkRepository, publisher, publish, wifi, harmonyFile };

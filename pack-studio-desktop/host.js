@@ -93,7 +93,13 @@ function createHost({ db, act, tag, choices, uid, find, guard, deliver }) {
         .nights()
         .map((x) => [
           x.id,
-          [x.title || "Untitled", x.title?.startsWith(x.venue + " · ") ? "" : x.venue, x.date].filter(Boolean).join(" · "),
+          [
+            x.title || "Untitled",
+            x.title?.startsWith(x.venue + " · ") ? "" : x.venue,
+            x.date,
+          ]
+            .filter(Boolean)
+            .join(" · "),
         ]),
       n.id,
     );
@@ -101,6 +107,7 @@ function createHost({ db, act, tag, choices, uid, find, guard, deliver }) {
   function install(doc, fresh = false) {
     if (!save()) return;
     n = doc;
+    if (!source.root.hidden) source.refresh();
     active = 0;
     dirty = fresh;
     if (!save()) return;
@@ -153,6 +160,7 @@ function createHost({ db, act, tag, choices, uid, find, guard, deliver }) {
           active = j;
           draw();
         });
+        b.dataset.round = j;
         b.classList.toggle("chosen", active === j);
         b.append(
           tag("small", "Round " + (j + 1)),
@@ -182,12 +190,19 @@ function createHost({ db, act, tag, choices, uid, find, guard, deliver }) {
       summary = tag("summary", "");
     summary.append(tag("small", String(j + 1).padStart(2, "0")));
     const title = tag("strong", c.q || "New question");
-    summary.append(title);
+    const answer = tag("span", c.a, "nhAnswer");
+    summary.append(title, answer);
     if (c.src) {
       const img = tag("img", "");
       img.src = c.src;
       img.alt = "Question picture";
       summary.append(img);
+    }
+    if (c.original) {
+      const back = tag("img", "");
+      back.src = c.original;
+      back.alt = "Answer picture";
+      summary.append(back);
     }
     card.append(summary);
     for (const [k, label] of [
@@ -211,6 +226,7 @@ function createHost({ db, act, tag, choices, uid, find, guard, deliver }) {
           $("nh-" + j + "-accept").value = c.accept;
         }
         c[k] = field.value;
+        if (k === "a") answer.textContent = c.a;
         if (k === "q") title.textContent = c.q || "New question";
         change();
       };
@@ -248,16 +264,19 @@ function createHost({ db, act, tag, choices, uid, find, guard, deliver }) {
       tools.append(move);
     }
     tools.append(
-      act(c.src ? "Replace picture" : "Add picture", () => choose(c, "src")),
+      act(c.src ? "Replace front" : "Add front", () => choose(c, "src")),
+      act(c.original ? "Replace back" : "Add back", () =>
+        choose(c, "original"),
+      ),
     );
-    if (c.src || c.original)
-      tools.append(
-        act("Remove pictures", () => {
-          delete c.src;
-          delete c.original;
-          redraw(j);
-        }),
-      );
+    for (const key of ["src", "original"])
+      if (c[key])
+        tools.append(
+          act(key === "src" ? "Clear front" : "Clear back", () => {
+            delete c[key];
+            redraw(j);
+          }),
+        );
     tools.append(
       tag("div", ""),
       act("Remove", () => {
@@ -313,6 +332,7 @@ function createHost({ db, act, tag, choices, uid, find, guard, deliver }) {
   }
   async function thumb() {
     const seq = ++thumbToken;
+    if (host.classList.contains("paired")) return;
     const r = current(),
       s = {
         type: "intro",
@@ -411,37 +431,80 @@ function createHost({ db, act, tag, choices, uid, find, guard, deliver }) {
     current().questions.push({ id: uid(), q: "", a: "" });
     redraw(current().questions.length - 1);
   };
+  const source = sideBrowser({
+    db,
+    tag,
+    guard,
+    quiz: true,
+    targetId: () => n.id,
+    deliver(batch, whole, node) {
+      addQuestions(
+        batch.rows,
+        whole || node?.id === "nhAdd" ? batch : null,
+        node?.dataset.round,
+      );
+    },
+  });
+  const workspace = host.querySelector(".nhWorkspace");
+  workspace.prepend(source.root);
+  source.bind(workspace, "#nhMain,#nhRounds button,#nhAdd");
+  const split = act("Side by side", () => {
+    if (source.root.hidden) source.refresh();
+    source.root.hidden = !source.root.hidden;
+    host.classList.toggle("paired", !source.root.hidden);
+    split.setAttribute("aria-pressed", !source.root.hidden);
+    if (source.root.hidden) thumb();
+  });
+  split.id = "nhSplit";
+  $("nhProjects").after(split);
+  source.root.querySelector(".sourceClose").onclick = () => split.click();
+  function addQuestions(rows, batch, index) {
+    const old = new Set(
+      n.rounds.flatMap((r) =>
+        r.questions.map(
+          (c) => c.q.trim().toLowerCase() + "|" + c.a.trim().toLowerCase(),
+        ),
+      ),
+    );
+    const next = rows.filter((c) => {
+      const key = c.q.trim().toLowerCase() + "|" + c.a.trim().toLowerCase();
+      if (old.has(key)) return false;
+      old.add(key);
+      return true;
+    });
+    if (
+      next.length < rows.length &&
+      !confirm(
+        "Skip " +
+          (rows.length - next.length) +
+          " questions already used in this night? Choose Cancel to include them.",
+      )
+    )
+      next.splice(0, next.length, ...rows);
+    if (!next.length) return;
+    if (batch) {
+      const r = Night.round(batch.setName, batch.round?.info);
+      if (batch.round)
+        for (const key of [
+          "layout",
+          "points",
+          "pause",
+          "breakText",
+          "background",
+        ])
+          if (key in batch.round) r[key] = batch.round[key];
+      if (n.rounds.length === 1 && !current().questions.length) n.rounds[0] = r;
+      else n.rounds.push(r);
+      active = n.rounds.length - 1;
+    } else if (index != null) active = Number(index);
+    current().questions.push(...next.map((c) => ({ ...c, id: uid() })));
+    change();
+    draw();
+  }
   $("nhBrowse").onclick = () =>
     guard(() =>
       find(
-        (rows) => {
-          const old = new Set(
-            n.rounds.flatMap((r) =>
-              r.questions.map(
-                (c) =>
-                  c.q.trim().toLowerCase() + "|" + c.a.trim().toLowerCase(),
-              ),
-            ),
-          );
-          const next = rows.filter((c) => {
-            const key =
-              c.q.trim().toLowerCase() + "|" + c.a.trim().toLowerCase();
-            if (old.has(key)) return false;
-            old.add(key);
-            return true;
-          });
-          if (
-            next.length < rows.length &&
-            !confirm(
-              "Skip " +
-                (rows.length - next.length) +
-                " questions already used in this night? Choose Cancel to include them.",
-            )
-          )
-            next.splice(0, next.length, ...rows);
-          current().questions.push(...next.map((c) => ({ ...c, id: uid() })));
-          redraw();
-        },
+        (rows) => addQuestions(rows),
         n.rounds.flatMap((r) => r.questions.map(({ q, a }) => ({ q, a }))),
         current().layout,
         n.venue,
@@ -495,7 +558,7 @@ function createHost({ db, act, tag, choices, uid, find, guard, deliver }) {
     const { obj, key } = pendingImage;
     try {
       obj[key] = await pictureData(f);
-      if (key === "src") delete obj.original;
+
       change();
       draw();
     } catch (err) {
@@ -752,7 +815,10 @@ function createHost({ db, act, tag, choices, uid, find, guard, deliver }) {
   window.addEventListener(
     "drop",
     (e) => {
-      if (host.open) {
+      if (
+        host.open &&
+        !e.dataTransfer?.types?.includes("application/x-studio-source")
+      ) {
         e.preventDefault();
         e.stopImmediatePropagation();
       }

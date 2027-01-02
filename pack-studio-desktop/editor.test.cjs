@@ -16,6 +16,7 @@ function setup(t) {
     output = path.join(dir, "test.quizpack");
   function boot() {
     const app = new JSDOM(fs.readFileSync(source + "index.html", "utf8"), {
+      url: "https://studio.test/",
       runScripts: "outside-only",
     });
     t.after(() => app.window.close());
@@ -56,6 +57,7 @@ function setup(t) {
       "power-template.js",
       "projector.js",
       "finder.js",
+      "side.js",
       "host.js",
       "grid-editor.js",
       "explorer.js",
@@ -77,6 +79,80 @@ function setup(t) {
   }
   return { boot, archive, db, output };
 }
+test("Side by side preserves a source set, swaps packs and copies into quiz nights", async (t) => {
+  const { boot, db } = setup(t);
+  const { click, input, run, el, w, errors } = boot();
+  click("libraryNew");
+  input("packName", "Source");
+  input("newTopicName", "Places");
+  input("newSection", "Europe");
+  input("newSet", "Nordic");
+  click("make");
+  await run('parse("Front,Back\\nSweden,Stockholm\\nNorway,Oslo")');
+  click("saveDraft");
+  const from = db.list().find((p) => p.title === "Source");
+  click("fresh");
+  input("packName", "Personal");
+  click("make");
+  click("splitView");
+  const to = db.list().find((p) => p.title === "Personal");
+  function pick(id, value) {
+    const dropdown = el(id).querySelector(".sourcePack");
+    dropdown.value = value;
+    dropdown.dispatchEvent(new w.Event("change"));
+    assert.deepEqual(errors, []);
+  }
+  pick("packSource", from.id);
+  el("packSource").querySelector(".takeSet").click();
+  assert.deepEqual(errors, []);
+  const dest = db.load(to.id);
+  assert.deepEqual(
+    dest.book.sets.map((s) => s.title),
+    ["Nordic"],
+  );
+  assert.equal(dest.book.sets[0].section, "Europe");
+  assert.equal(dest.cards.length, 2);
+  assert.notEqual(dest.cards[0].id, db.load(from.id).cards[0].id);
+  click("swapPacks");
+  assert.equal(el("packSwitch").value, from.id);
+  assert.equal(el("packSource").querySelector("select").value, to.id);
+  click("swapPacks");
+  assert.equal(el("packSwitch").value, to.id);
+  w.HTMLCanvasElement.prototype.getContext = () => null;
+  click("nightLaunch");
+  click("nhSplit");
+  pick("nightSource", from.id);
+  el("nightSource").querySelector(".takeSet").click();
+  assert.deepEqual(errors, []);
+  assert.equal(el("nhRound").value, "Nordic");
+  assert.equal(el("nhQuestions").children.length, 2);
+  input("nhInfo", "Name each capital");
+  click("nhNew");
+  input("nhName", "Another night");
+  click("nhCreate");
+  const old = db.nights().find((n) => n.title !== "Another night");
+  pick("nightSource", "night:" + old.id);
+  el("nightSource").querySelector(".takeSet").click();
+  assert.equal(el("nhQuestions").children.length, 2);
+  assert.equal(el("nhInfo").value, "Name each capital");
+  click("nhDone");
+  assert.equal(db.load(from.id).cards.length, 2);
+  assert.equal(db.nights().length, 2);
+  click("githubButton");
+  const calls = [];
+  w.packDesktop.distribute = async (action, value) => {
+    calls.push(action);
+    return "me/packs";
+  };
+  el("repoName").value = "packs";
+  await el("ghVerify").onclick();
+  assert.deepEqual(calls, ["verify"]);
+  assert.equal(el("shareRepo").textContent, "me/packs");
+  click("closeGithub");
+  input("packSwitch", from.id);
+  click("githubButton");
+  assert.equal(el("repoName").value, "");
+});
 test("Explorer edits the selected card in sorted and filtered views and preserves both pictures", async (t) => {
   const { boot, output, archive } = setup(t);
   const { click, input, run, el, w } = boot();

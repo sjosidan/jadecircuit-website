@@ -32,6 +32,8 @@ test("only verified owner may publish and a new catalogue retains previous packs
  await assert.rejects(publish(file,"someone/packs",()=>true,cli));
  await assert.rejects(go());
  repo.owner.id=1;
+ assert.equal((await require("./publish.cjs").checkRepository("packs",cli)).slug,"me/packs");
+ await assert.rejects(publish(file,"packs",()=>true,cli,"another"),/account changed/);
  await publish(file,"packs",()=>false,cli);
  file.meta.version=1; await assert.rejects(go());
  file.meta.version=2;

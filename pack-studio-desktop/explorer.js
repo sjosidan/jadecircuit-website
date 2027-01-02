@@ -86,6 +86,120 @@ function cardExplorer({
     "studyLists",
     "play",
   );
+  const db = window.packDesktop;
+  const picker = tag("select", "");
+  picker.id = "packSwitch";
+  picker.setAttribute("aria-label", "Switch editable pack");
+  const split = act("Side by side", () =>
+    guard(() => toggle(source.root.hidden)),
+  );
+  split.id = "splitView";
+  let originalTitle;
+  const rename = act("Rename", () => {
+    originalTitle = $("title").value;
+    $("packTools").classList.add("renaming");
+    $("title").focus();
+    $("title").select();
+  });
+  $("title").addEventListener("blur", () => {
+    if (!$("title").value.trim()) {
+      $("title").value = originalTitle || "Untitled";
+      $("title").dispatchEvent(new Event("input"));
+    }
+    $("packTools").classList.remove("renaming");
+  });
+  $("title").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") $("title").blur();
+  });
+  $("packTools").prepend(split, picker);
+  $("title").after(rename);
+  const menu = tag("details", "");
+  menu.id = "packMenu";
+  const actions = tag("div", "");
+  actions.append($("saveDraft"), $("versions"), $("clone"), $("dataOut"));
+  menu.append(tag("summary", "Pack actions"), actions);
+  $("packActions").prepend(menu);
+  document.addEventListener("click", (e) => {
+    if (e.target !== menu.firstChild) menu.open = false;
+  });
+  menu.onkeydown = (e) => {
+    if (e.key === "Escape") menu.open = false;
+  };
+  const source = sideBrowser({
+    db,
+    tag,
+    guard,
+    targetId: currentId,
+    copy(batch) {
+      clipboard = batch;
+      selectionBar();
+      viewport.focus({ preventScroll: true });
+    },
+    deliver(batch, whole, node) {
+      if (batch.source === currentId()) return chooseDestination(batch, true);
+      const target = book().sets[Number(node?.dataset.set)] || set();
+      transfer(
+        batch,
+        currentId(),
+        target.id,
+        undefined,
+        whole || node?.id === "addRound" ? batch.setName : undefined,
+      );
+    },
+  });
+  $("panes").prepend(source.root);
+  source.bind($("panes"), "#records,#tree [data-set],#addRound");
+  const close = source.root.querySelector(".sourceClose");
+  close.onclick = () => toggle(false);
+  const swap = act("Swap", () =>
+    guard(() => {
+      const old = currentId();
+      const next = source.source();
+      if (next && old && old !== next) {
+        reopen(next);
+        source.refresh(old);
+      }
+    }),
+  );
+  swap.id = "swapPacks";
+  close.before(swap);
+  let wasWide;
+  function toggle(on) {
+    if (on) {
+      if (!currentId()) destinations();
+      wasWide = $("panes").classList.contains("wide");
+    }
+    source.root.hidden = !on;
+    $("panes").classList.toggle("paired", on);
+    split.setAttribute("aria-pressed", on);
+    showDetails(!on && !wasWide);
+    refreshPicker();
+  }
+  function refreshPicker() {
+    const packs = db
+      .list()
+      .filter((p) => !p.previous && !p.archived && !p.error);
+    const options = packs.map((p) => new Option(p.title, p.id));
+    if (!options.some((o) => o.value === currentId()))
+      options.unshift(new Option($("title").value, currentId() || ""));
+    picker.replaceChildren(
+      ...options,
+      new Option("＋ New study pack…", "@new"),
+    );
+    picker.value = currentId() || "";
+    picker.title = "Editing " + $("title").value;
+    if (!source.root.hidden) source.refresh();
+  }
+  picker.onchange = () => {
+    const next = picker.value;
+    picker.value = currentId() || "";
+    if (next === "@new") $("fresh").click();
+    else guard(() => reopen(next));
+  };
+  $("title").addEventListener("input", () => {
+    if (picker.selectedOptions[0])
+      picker.selectedOptions[0].textContent = $("title").value;
+  });
   move("settings", "organize");
   $("closeSettings").onclick = () => $("settings").close();
   $("settings").addEventListener("close", () => buildTree());
@@ -106,6 +220,9 @@ function cardExplorer({
   move("recordActions", "tableView", "photos", "up", "down", "copyQuestion");
   $("recordActions").append(tag("span", "↑ ↓ Navigate   ·   F2 Edit"));
   move("cardTitle", "index", "prev", "next");
+  const hideInspector = act("Close", () => showDetails(false));
+  hideInspector.id = "hideInspector";
+  $("cardTitle").append(hideInspector);
   $("front").querySelector(".faceTitle").after($("q"), $("frame"), $("help"));
   move("frontTools", "replace", "remove", "mask", "undo");
   $("back").querySelector(".faceTitle").after($("a"));
@@ -441,6 +558,7 @@ function cardExplorer({
   document.addEventListener("keydown", (e) => {
     if (
       e.defaultPrevented ||
+      e.target.closest?.(".sourcePane") ||
       !(e.ctrlKey || e.metaKey) ||
       e.altKey ||
       document.querySelector("dialog[open]") ||
@@ -959,7 +1077,10 @@ function cardExplorer({
       activeCard = null;
       anchor = null;
       returnButton();
-      if (lastBook !== book()) $("treeSearch").value = "";
+      if (lastBook !== book()) {
+        $("treeSearch").value = "";
+        refreshPicker();
+      }
       lastSet = set();
       lastBook = book();
       sort = "";

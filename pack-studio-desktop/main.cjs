@@ -219,6 +219,8 @@ else {
             action("Open pack file…", "CmdOrCtrl+O", "openFile"),
             action("Study library", "CmdOrCtrl+L", "drafts"),
             action("Version history", "CmdOrCtrl+Shift+H", "versions"),
+            action("Side by side", "CmdOrCtrl+Shift+2", "splitView"),
+            action("GitHub setup…", "CmdOrCtrl+Alt+G", "githubButton"),
             action("Find in library", "CmdOrCtrl+K", "locateCard"),
             action("Quiz nights", "CmdOrCtrl+Alt+N", "nightLaunch"),
             action("Save draft", "CmdOrCtrl+S", "saveDraft"),

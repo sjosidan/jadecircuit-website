@@ -32,7 +32,7 @@ for (const method of [
   "series",
   "nextWeek",
   "releaseNight",
-  "sourceSets",
+  "sourceSets","browseSet","readRows",
   "venueLog",
   "markHosted",
   "unhost",

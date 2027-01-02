@@ -285,7 +285,11 @@
     refresh: render,
   });
   const host = createHost({ db, act, tag, choices, uid, find, guard, deliver });
-  $("nightLaunch").onclick = () => guard(host.open);
+  $("nightLaunch").onclick = () =>
+    guard(() => {
+      mustSave();
+      host.open();
+    });
   document.body.insertAdjacentHTML(
     "beforeend",
     '<dialog id="receipt"><h2>File saved</h2><p id="savedName"></p><p id="shareInfo"></p><section><button id="showExport">Show in folder</button><button id="copyMessage">Copy message</button><div></div><button class="primary" id="dismissReceipt">Done</button></section></dialog>',
@@ -308,11 +312,102 @@
     <p>Use a trusted Wi-Fi network. Anyone with the link on this network can download this file for 15 minutes.</p>
     <label id="shareEdition">Phone edition<select id="sharePlatform"><option value="wifi">Android / iPhone · full pack</option><option value="harmony">Huawei · drill cards only</option></select></label>
     <section><select aria-label="Network" id="shareNetwork"></select><button id="shareWifi">Start Wi-Fi transfer</button><button hidden id="shareStop">Stop</button></section>
-    <details><summary>Publish to GitHub Releases</summary>
-    <p>Use GitHub CLI on this computer. Run <code>gh auth login</code> and create a dedicated public repository with a README under your personal account. Publishing shares all included media.</p>
-    <section><input id="shareRepo" aria-label="Your repository name" placeholder="Repository name only"><button id="shareGithub">Review release…</button></section></details>
+    <details id="githubPanel"><summary>Publish to GitHub Releases</summary>
+    <p>Everyone can download this pack, including pictures and answers. Review the destination before publishing.</p>
+    <section><span id="shareRepo"></span><button id="connectRepo">Setup…</button><button id="shareGithub">Review release…</button></section></details>
     <p role="status" id="shareStatus"></p>
     <div id="shareResult" hidden><img alt="Scan to open link" id="shareCode"><input readonly aria-label="Share link" id="shareUrl"><button id="shareCopy">Copy link</button></div>`;
+  const github = tag("dialog", "");
+  github.id = "githubSetup";
+  github.innerHTML = `<section><h2>Connect GitHub</h2><button id="closeGithub">Done</button></section>
+    <p>Save a public library destination for this pack. Connecting does not upload anything.</p>
+    <h3>1 · Sign in on this computer</h3>
+    <p>Install GitHub CLI. In Terminal or PowerShell run <code>gh auth login</code>, choose GitHub.com and sign in with your browser.</p>
+    <section><button id="ghInstall">Get GitHub CLI ↗</button><button id="ghCheck">Check account</button><span id="ghLogin"></span></section>
+    <h3>2 · Choose a repository you own</h3>
+    <p>Create a dedicated public repository in your personal account. Add a README when creating it. Subscribers only get a download link.</p>
+    <section><button id="ghCreate">New repository ↗</button><input id="repoName" placeholder="Repository name only" aria-label="Repository name"><button class="primary" id="ghVerify">Check &amp; save</button></section>
+    <p role="status" id="githubFeedback"></p><button id="disconnectRepo">Forget this destination</button>
+    <h3>3 · Release when ready</h3>
+    <p>Choose Release pack, save the file, then Review release. After publishing, use Study packs → Add library on your phone.</p>`;
+  document.body.append(github);
+  const target = tag("div", "");
+  target.id = "releaseTarget";
+  target.innerHTML =
+    '<span></span><button id="setupRelease">GitHub setup…</button>';
+  $("finish").querySelector("h2").after(target);
+  const ghButton = act("GitHub…", openGithub);
+  ghButton.id = "githubButton";
+  $("export").before(ghButton);
+  const repoKey = () => "githubDestination:" + book.pack.id;
+  const savedRepo = () => localStorage.getItem(repoKey()) || "";
+  const reserved = () => /^quizready-/i.test(book.pack.id);
+  function showTarget() {
+    const slug = savedRepo();
+    target.firstChild.textContent = reserved()
+      ? "Official pack ID · GitHub publishing disabled"
+      : slug
+        ? "GitHub · " + slug
+        : "After saving, send by Wi-Fi or publish to GitHub.";
+    $("shareRepo").textContent = reserved()
+      ? "Official pack ID · personal packs only"
+      : slug || "No repository connected";
+    $("shareGithub").disabled = reserved() || !slug;
+    $("githubPanel").open = !!slug && !reserved();
+    $("disconnectRepo").hidden = !slug;
+  }
+  function openGithub() {
+    showTarget();
+    $("ghLogin").textContent = "";
+    $("repoName").value = savedRepo().split("/")[1] || "";
+    $("githubFeedback").textContent = reserved()
+      ? "Select a personal pack first. Official IDs are protected."
+      : savedRepo()
+        ? "Connected to " + savedRepo()
+        : "";
+    $("ghVerify").disabled = reserved();
+    github.showModal();
+  }
+  $("connectRepo").onclick = $("setupRelease").onclick = openGithub;
+  $("closeGithub").onclick = () => github.close();
+  $("disconnectRepo").onclick = () => {
+    localStorage.removeItem(repoKey());
+    showTarget();
+    $("repoName").value = "";
+    $("githubFeedback").textContent =
+      "Destination forgotten. Existing releases are unchanged.";
+  };
+  for (const [button, action] of [
+    ["ghInstall", "installCLI"],
+    ["ghCreate", "newRepo"],
+    ["ghCheck", "account"],
+    ["ghVerify", "verify"],
+  ]) {
+    $(button).onclick = async () => {
+      const key = repoKey(),
+        name = $("repoName").value.trim();
+      const feedback = $("githubFeedback");
+      feedback.textContent = "Opening GitHub…";
+      $(button).disabled = true;
+      try {
+        const result = await db.distribute(action, name);
+        if (!github.open || key !== repoKey()) return;
+        feedback.textContent = "";
+        if (action === "account")
+          $("ghLogin").textContent = "Signed in as " + result;
+        if (action === "verify" && name === $("repoName").value.trim()) {
+          localStorage.setItem(key, result);
+          showTarget();
+          feedback.textContent =
+            "Connected to " + result + ". Nothing uploaded.";
+        }
+      } catch (e) {
+        feedback.textContent = e.message;
+      } finally {
+        $(button).disabled = false;
+      }
+    };
+  }
   let expiry;
   function clearLink() {
     clearTimeout(expiry);
@@ -352,7 +447,7 @@
         : "Checking your GitHub account…";
       const result = await db.distribute(
         wifi ? $("sharePlatform").value : "github",
-        wifi ? $("shareNetwork").value : $("shareRepo").value.trim(),
+        wifi ? $("shareNetwork").value : savedRepo(),
       );
       if (!result) {
         clearLink();
@@ -368,7 +463,7 @@
           clearLink();
           $("shareStatus").textContent = "Transfer expired.";
         }, result.expires - Date.now());
-      } else localStorage.setItem("releaseRepo", $("shareRepo").value.trim());
+      }
       $("shareStatus").textContent = wifi
         ? "Scan with your phone camera, download, then choose Study packs → Import. Keep this window open."
         : "Published. In Study packs → Add library, enter " +
@@ -383,7 +478,8 @@
       $("shareStatus").textContent = e.message;
     } finally {
       $("shareWifi").disabled = !$("shareNetwork").value;
-      $("shareGithub").disabled = $("dismissReceipt").disabled = false;
+      $("dismissReceipt").disabled = false;
+      showTarget();
     }
   }
   $("shareWifi").onclick = () => sendPack(true);
@@ -393,11 +489,11 @@
       !db.distribute || !filename.toLowerCase().endsWith(".quizpack");
     if (!distribution.hidden) {
       clearLink();
-      $("shareRepo").value = localStorage.getItem("releaseRepo") || "";
+      showTarget();
       $("shareWifi").disabled = $("shareGithub").disabled = true;
       db.distribute("addresses")
         .then(({ rows, archive, harmony }) => {
-          $("shareGithub").disabled = false;
+          showTarget();
           $("sharePlatform").value = "wifi";
           $("shareEdition").hidden = !archive;
           $("sharePlatform").options[1].disabled = !harmony;
@@ -1137,6 +1233,28 @@
         (d) => !d.error && !d.archived && !d.previous && d.destinations?.length,
       );
   }
+  function placeholder(cards) {
+    const first = cards[0];
+    return (
+      cards.length === 1 &&
+      ![
+        first.q,
+        first.a,
+        first.hint,
+        first.aliases,
+        first.tags,
+        first.explanation,
+        first.src,
+        first.original,
+        first.filename,
+        first.trapAnswers?.join(""),
+        first.extra?.audio,
+        first.extra?.audioReveal,
+        first.extra?.notes,
+        first.photoMissing,
+      ].some(Boolean)
+    );
+  }
   function pasteRows(
     batch,
     destination = id,
@@ -1157,8 +1275,16 @@
     const incoming =
       destination && destination !== id ? db.load(destination) : null;
     const dest = incoming ? incoming.book : book;
+    const replaceBlank =
+      newSet &&
+      dest.library &&
+      dest.sets.length === 1 &&
+      !dest.lists?.length &&
+      placeholder(incoming ? incoming.cards : cards);
     const j = newSet
-      ? dest.sets.length
+      ? replaceBlank
+        ? 0
+        : dest.sets.length
       : dest.sets.findIndex((s) => s.id === target);
     if (j < 0 || incoming?.archived)
       throw Error("Choose an available destination set.");
@@ -1188,31 +1314,12 @@
               t.categoryId === batch.categoryId && t.title === batch.topicName,
           ) || copyTopic(dest, batch)
         : dest.topic;
-      dest.sets.push(copySet(batch, topic, newSet));
+      dest.sets[j] = copySet(batch, topic, newSet);
+      if (replaceBlank && !incoming) focusRound(0);
     }
     if (incoming) install(incoming);
     if (active !== j) focusRound(j);
-    const first = cards[0];
-    if (
-      cards.length === 1 &&
-      ![
-        first.q,
-        first.a,
-        first.hint,
-        first.aliases,
-        first.tags,
-        first.explanation,
-        first.src,
-        first.original,
-        first.filename,
-        first.trapAnswers?.join(""),
-        first.extra?.audio,
-        first.extra?.audioReveal,
-        first.extra?.notes,
-        first.photoMissing,
-      ].some(Boolean)
-    )
-      cards = [];
+    if (placeholder(cards)) cards = [];
     i = cards.length;
     cards = cards.concat(copies);
     $("find").value = $("filter").value = "";
@@ -1461,6 +1568,7 @@
       )
         return;
       $("creator").closest("label").hidden = !!book.library;
+      showTarget();
       $("finish").showModal();
     });
   $("save").onclick = () =>

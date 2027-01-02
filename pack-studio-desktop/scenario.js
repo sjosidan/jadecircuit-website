@@ -327,6 +327,69 @@
         throw Error("Copied pack lost pictures");
       click("returnPack");
       if (cards.length !== 4989) throw Error("Source pack changed");
+      const pick = (el, label) => {
+        const option = [...el.options].find((o) =>
+          o.textContent.includes(label),
+        );
+        if (!option) throw Error("Missing " + label + " in " + el.innerText);
+        el.value = option.value;
+        el.dispatchEvent(new Event("change"));
+      };
+      pick($("packSwitch"), "Iceland and the islands");
+      click("splitView");
+      const browse = (id) => {
+        const root = $(id);
+        pick(root.querySelector(".sourcePack"), "Full Library");
+        const set = [...root.querySelectorAll("[data-group]")].find((b) =>
+          b.textContent.includes("States, provinces"),
+        );
+        if (!set) throw Error("Missing source set");
+        set.click();
+        set.scrollIntoView({ block: "nearest" });
+        const select = (j) => root.querySelector('[data-index="' + j + '"]');
+        select(0).click();
+        select(1).dispatchEvent(new MouseEvent("click", { shiftKey: true }));
+        return select(0);
+      };
+      browse("packSource");
+      await check("split", 1440, 900);
+      if (
+        $("folders").clientWidth < 145 ||
+        getComputedStyle($("packSource").querySelector(".sourceRow"))
+          .display !== "grid"
+      )
+        throw Error("Split view columns collapsed");
+      drag($("packSource").querySelector(".sourceRow"), "dragstart");
+      drag($("records"), "dragover");
+      drag($("records"), "drop");
+      if (cards.length !== 6 || !cards[5].src)
+        throw Error("Picture drop failed " + cards.length);
+      const personal = $("packSwitch").value;
+      click("swapPacks");
+      if (cards.length !== 4989) throw Error("Source set changed");
+      click("swapPacks");
+      if (
+        $("packSwitch").value !== personal ||
+        cards.length !== 6 ||
+        !cards[5].original ||
+        !cards[5].a
+      )
+        throw Error("Reopened pack lost copied data");
+      click("githubButton");
+      await check("github");
+      click("closeGithub");
+      click("nightLaunch");
+      click("nhSplit");
+      browse("nightSource");
+      await check("quiz-split", 1440, 900);
+      const count = $("nhQuestions").children.length;
+      drag($("nightSource").querySelector(".sourceRow"), "dragstart");
+      drag($("nhMain"), "dragover");
+      drag($("nhMain"), "drop");
+      if ($("nhQuestions").children.length !== count + 2)
+        throw Error("Quiz drop failed");
+      await check("quiz-small", 960, 680);
+      click("nhDone");
       window.packDesktop.deliver(
         "General regression",
         "pptx",

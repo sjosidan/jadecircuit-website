@@ -182,6 +182,7 @@ function store(root) {
               ),
             ],
             destinations: d.book?.sets.map(s => ({
+              sourceLabel:[s.title,d.book.topics?.find(t=>t.id===s.topicId)?.title,s.section].filter(Boolean).join(' · '),
               id:s.id,
               label:[d.book.topics?.find(t=>t.id===s.topicId)?.title,s.section,s.title].filter(Boolean).join(" / "),
             })),
@@ -226,6 +227,27 @@ function store(root) {
       ...opts,
       prior: opts.venue ? venues.used(opts.venue) : undefined,
     });
+  }
+  // Only send the current set across IPC. Keep full size pictures on disk.
+  function browseSet(id,j){
+    const {d}=indexed(id), s=d.book?.sets[j];
+    if(!s) throw Error("Reopen the source pack to refresh its sets.");
+    const topic=d.book.topics?.find(t=>t.id===s.topicId)||d.book.topic;
+    const byId=new Map(d.cards.map((c,i)=>[c.id,i]));
+    const photo=v=>!v||v.startsWith("qrmedia://")?v:"qrmedia://draft/"+v;
+    return {source:id,title:d.title,modified:d.modified,setId:s.id,setName:s.title,section:s.section,
+      multi:s.multi,topicId:topic.id,topicName:topic.title||d.title,categoryId:topic.categoryId||"general",
+      category:d.book.categories?.find(c=>c.id===topic.categoryId),
+      rows:s.cardIds.map(k=>{
+        const index=byId.get(k),c=d.cards[index];
+        return {key:"c"+index,q:c.q,a:c.a,src:photo(c.src),original:photo(c.original),tags:c.tags};
+      })};
+  }
+  function readRows(id,modified,j,keys,quiz){
+    const {d}=indexed(id);
+    if(d.modified!==modified)throw Error("This source has changed. Select the set again.");
+    return quiz?keys.flatMap(key=>selectQuestions(id,key)):
+      selection(keys.map(key=>({draft:id,key,j}))).map(x=>x.card);
   }
   function selectQuestions(id, key) {
     const rows = catalog.questions(indexed(id).d, key);
@@ -418,6 +440,7 @@ function store(root) {
     nextWeek,
     releaseNight,
     sourceSets,
+    browseSet,readRows,
     block,
     save,
     load,

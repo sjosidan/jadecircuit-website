@@ -1,0 +1,289 @@
+#packSwitch {
+  width: clamp(135px, 17vw, 310px);
+  font-weight: 600;
+}
+#packTools #title {
+  min-width: 65px;
+  flex: 1;
+}
+#packMenu {
+  position: relative;
+  padding: 0;
+  border: none;
+  background: none;
+  margin: 0;
+}
+#packMenu summary {
+  cursor: pointer;
+  padding: 6px;
+}
+#packMenu > div {
+  position: absolute;
+  z-index: 25;
+  top: 100%;
+  right: 0;
+  width: 170px;
+  display: grid;
+  padding: 6px;
+  background: white;
+  border: 1px solid #becdce;
+  box-shadow: 0 6px 18px #14373725;
+  border-radius: 6px;
+}
+#packMenu > div button {
+  text-align: left;
+}
+#packTools #splitView[aria-pressed="true"],
+#night #nhSplit[aria-pressed="true"] {
+  transition: none;
+  background: #12665e;
+  color: white;
+}
+#panes.paired.wide,
+#panes.paired,
+#night.paired .nhWorkspace {
+  grid-template-columns: minmax(272px, 33%) minmax(155px, 17%) minmax(0, 1fr);
+  position: relative;
+}
+#panes.paired .split,
+#night.paired .nhRight,
+#night [hidden],
+#panes.paired #returnPack {
+  display: none !important;
+}
+#panes.paired #details {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: clamp(285px, 30%, 450px);
+  z-index: 9;
+  background: white;
+  box-shadow: -5px 0 20px #15273028;
+}
+#panes.paired #folderActions {
+  flex-wrap: wrap;
+}
+:is(#night, #panes) .sourcePane {
+  display: flex;
+  flex-direction: column;
+  background: #edf4f4;
+  border-right: 2px solid #9bb9b6;
+  min-height: 0;
+  min-width: 0;
+  color: #243942;
+  padding: 9px;
+  gap: 6px;
+  font:
+    13px/1.3 "Segoe UI",
+    system-ui,
+    sans-serif;
+}
+:is(#night, #panes) .sourcePane :is(select, input, button) {
+  font: inherit;
+  min-width: 0;
+  padding: 5px 7px;
+  border-radius: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
+}
+:is(#night, #panes) .sourcePane :is(select, input) {
+  width: 100%;
+  flex-shrink: 0;
+  background: white;
+}
+.sourceBar,
+.sourceActions,
+.sourceHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sourceBar b {
+  font:
+    600 14px/1.3 "Segoe UI",
+    sans-serif;
+  transform: none;
+  background: none;
+  padding: 0;
+  color: #143e39;
+}
+.sourceBar b,
+.sourceBar strong,
+.sourceHead span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+}
+.sourcePane small {
+  letter-spacing: normal;
+  text-transform: none;
+  font-weight: 400;
+}
+#packTools #title {
+  display: none;
+}
+#packTools.renaming #title {
+  display: block;
+}
+#packTools.renaming #packSwitch {
+  display: none;
+}
+#packTools #packSwitch {
+  width: min(340px, 28vw);
+}
+#panes:not(.paired) #hideInspector {
+  display: none;
+}
+#panes.paired #recordActions {
+  overflow-x: auto;
+}
+.sourceRow small {
+  white-space: nowrap;
+}
+#panes.paired #folderActions button {
+  font-size: 12px;
+}
+.sourceBar small,
+.sourceHead span,
+.sourceRow small {
+  color: #476468;
+  font-size: 12px;
+}
+.sourceHead span {
+  text-align: right;
+}
+.sourceSets {
+  overflow: auto;
+  height: 22%;
+  min-height: 54px;
+  background: #fff;
+  border: 1px solid #cad9db;
+}
+:is(#night, #panes) .sourcePane :is(.sourceSets button, .sourceRow) {
+  width: 100%;
+  text-align: left;
+  cursor: grab;
+  display: block;
+  border: 0;
+  background: white;
+  color: #234346;
+  border-radius: 0;
+  border-bottom: 1px solid #e3ecec;
+}
+:is(#night, #panes) .sourcePane button:hover {
+  background: #e7f5f4;
+}
+:is(#night, #panes)
+  .sourcePane
+  button:is([aria-current="true"], [aria-pressed="true"]) {
+  background: #cde9e5;
+  box-shadow: inset 3px 0 #14726b;
+}
+.sourceScroll {
+  flex: 1;
+  overflow: auto;
+  background: white;
+  min-height: 0;
+}
+.sourceRows {
+  position: relative;
+}
+:is(#night, #panes) .sourcePane button.sourceRow {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 7px;
+  height: 56px;
+  position: absolute;
+  left: 0;
+}
+.sourceRow > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sourceRow span:first-child {
+  grid-row: span 2;
+  text-align: center;
+  color: #647e85;
+}
+.sourceRow img {
+  display: block;
+  width: 44px;
+  height: 42px;
+  object-fit: contain;
+}
+.sourceActions button {
+  flex: 1;
+}
+:is(#night, #panes) .takeCards:enabled {
+  transition: none;
+  background: #08695d;
+  color: white;
+}
+.sourceDrop {
+  outline: 3px solid #12917e !important;
+  outline-offset: -3px;
+  background: #dbf3ee !important;
+}
+#nhQuestions summary strong {
+  flex: 2;
+  min-width: 0;
+}
+#nhQuestions .nhAnswer {
+  flex: 1;
+  color: #14665b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#night.paired #nhQuestions section {
+  flex-wrap: wrap;
+}
+#githubSetup {
+  max-width: min(540px, 94vw);
+  color: #243d40;
+}
+#githubSetup section,
+#releaseTarget {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#githubSetup h3 {
+  margin: 18px 0 4px;
+}
+#githubSetup p {
+  margin: 7px 0;
+  line-height: 1.45;
+}
+#githubSetup code {
+  user-select: all;
+}
+#repoName,
+#releaseTarget span {
+  flex: 1;
+  min-width: 0;
+}
+#releaseTarget {
+  margin: 8px 0;
+}
+#githubFeedback {
+  overflow-wrap: anywhere;
+  color: #156359;
+}
+@media (max-width: 1180px) {
+  #night.paired .nhTop h2 {
+    display: none;
+  }
+  #packTools #revision {
+    display: none;
+  }
+  #night #nhSplit {
+    padding: 5px;
+  }
+}
