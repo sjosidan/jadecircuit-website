@@ -14,7 +14,34 @@ function weeklyPanel({
   panel.id = "weekPanel";
   document.body.append(panel);
   panel.innerHTML =
-    '<section><h2>Weekly quiz</h2><div></div><button id="weekCancel">Close</button></section><section><label>Venue<input id="weekVenue" list="weekNames" maxlength="90" placeholder="Enter or choose a pub"></label><datalist id="weekNames"></datalist><label>This night<input type="date" id="weekDate"></label><button id="weekSave">Save setup</button><button id="weekHosted">Mark as hosted</button></section><p id="weekStatus" role="status"></p><details><summary id="weekSummary"></summary><div id="weekLog"></div></details><h3>Draw a new night</h3><p>Keep the PowerPoint design, round order, points and breaks. Only hosted nights count against this venue. Draws never change the source questions.</p><div id="weekRules"></div><p>Use keywords for topics, sets, tags or content. Picture grids need images. Four choices need three different wrong answers. Review connections and other linked clues before hosting.</p><section><label>New date<input type="date" id="weekNext"></label><div></div><button class="primary" id="weekGenerate">Create fresh night</button></section>';
+    '<section><h2>Weekly quiz</h2><div></div><button id="weekCancel">Close</button></section><div id="venueQuick"><section><label>Saved venue<select id="quickVenue"></select></label><label>Quiz date<input id="quickDate" type="date"></label><button class="primary" id="quickGenerate">Generate next week</button></section><p id="quickSummary"></p><label id="quickKitLabel"><input type="checkbox" id="quickKit" checked> Save host kit with PowerPoint and printable team sheet</label></div><details id="weekSetup"><summary>Set up or change the open quiz</summary><section><label>Venue<input id="weekVenue" list="weekNames" maxlength="90" placeholder="Enter or choose a pub"></label><datalist id="weekNames"></datalist><label>This night<input type="date" id="weekDate"></label><button id="weekSave">Save setup</button><button id="weekHosted">Mark as hosted</button></section><p id="weekStatus" role="status"></p><details><summary id="weekSummary"></summary><div id="weekLog"></div></details><h3>Draw a new night</h3><p>Keep the PowerPoint design, round order, points and breaks. Studio skips hosted nights and reserved drafts at this venue. Draws never change the source questions.</p><div id="weekRules"></div><p>Use keywords for topics, sets, tags or content. Picture grids need images. Four choices need three different wrong answers. Review connections and other linked clues before hosting.</p><section><label>New date<input type="date" id="weekNext"></label><div></div><button class="primary" id="weekGenerate">Create fresh night</button></section></details>';
+  function quickSetup() {
+    const list = db.series();
+    $("venueQuick").hidden = !list.length;
+    $("weekSetup").open = !list.length || !get().venue;
+    if (!list.length) return;
+    const select = $("quickVenue");
+    choices(select, list.map(x => [x.venue, x.venue]),
+      list.find(x => x.venue === get().venue)?.venue || list[0].venue);
+    select.onchange = () => {
+      const last = list.find(x => x.venue === select.value);
+      $("quickDate").value = date(last.date);
+      const log = db.venueLog(last.venue);
+      $("quickSummary").textContent = "Using " + last.title + " · " +
+        log.reduce((sum, e) => sum + e.count, 0) +
+        " questions excluded. The new night is saved separately and reserved here.";
+    };
+    select.onchange();
+  }
+  $("quickGenerate").onclick = () => guard(() => {
+    const next = db.nextWeek($("quickVenue").value, $("quickDate").value);
+    panel.close();
+    install(next);
+    if ($("quickKit").checked) {
+      $("nhFormat").value = "zip";
+      $("nhExport").click();
+    }
+  });
   const venue = () => $("weekVenue").value.trim();
   const date = (day) => {
     const d = new Date((day || today()) + "T12:00:00Z");
@@ -32,9 +59,9 @@ function weeklyPanel({
     $("venueStatus").textContent = [
       n.venue,
       n.date,
-      n.venue && db.venueLog(n.venue).some((e) => e.id === n.id)
+      n.venue && db.venueLog(n.venue).some((e) => e.id === n.id && !e.reserved)
         ? "Hosted"
-        : "",
+        : n.reserved ? "Reserved" : "",
     ]
       .filter(Boolean)
       .join(" · ");
@@ -44,7 +71,7 @@ function weeklyPanel({
     const n = get(),
       v = venue(),
       history = v ? db.venueLog(v) : [],
-      played = history.some((e) => e.id === n.id);
+      played = history.some((e) => e.id === n.id && !e.reserved);
     $("weekSummary").textContent =
       "Venue history · " +
       history.length +
@@ -53,8 +80,8 @@ function weeklyPanel({
     for (const e of history) {
       const line = tag("section", "");
       line.append(
-        tag("span", e.date + " · " + e.title + " · " + e.count + " questions"),
-        act("Undo", () => {
+        tag("span", (e.reserved ? "Reserved" : e.date) + " · " + e.title + " · " + e.count + " questions"),
+        act(e.reserved ? "Release" : "Undo", () => {
           if (
             !confirm(
               "Return this night’s questions to the pool at " +
@@ -63,7 +90,11 @@ function weeklyPanel({
             )
           )
             return;
-          db.unhost(e.id, v);
+          if (e.reserved) db.releaseNight(e.id);
+          else db.unhost(e.id, v);
+          if (e.id === n.id) n.reserved = false;
+          quickSetup();
+          $("weekSetup").open = true;
           refresh();
           status();
         }),
@@ -79,10 +110,12 @@ function weeklyPanel({
         ? "This night is recorded. Its questions will be skipped here."
         : repeats.length
           ? "Previously played here — " + repeats.slice(0, 5).join(", ")
-          : "Draft only. Mark this night after teams have played it.";
+          : n.reserved && n.venue === v
+            ? "Reserved here. Mark as hosted after teams play."
+            : "Save setup to reserve this quiz for the venue.";
   }
   function settings() {
-    const rules = fields.map(({ count, pack, term, kind }, i) => {
+    const rules = fields.map(({ count, pack, term, kind, selected }, i) => {
       const r = get().rounds[i],
         size = Number(count.value);
       if (!Number.isInteger(size) || size < 1 || size > 100)
@@ -93,6 +126,7 @@ function weeklyPanel({
         count: size,
         pack: pack.value,
         term: term.value.trim(),
+        sets: [...selected],
         kind: kind.value,
       };
     });
@@ -103,6 +137,7 @@ function weeklyPanel({
   function persist({ rules, v }) {
     const n = get();
     n.venue = v;
+    n.reserved = Night.total(n) > 0 ? true : undefined;
     n.date = $("weekDate").value;
     rules.forEach((rule, i) => (n.rounds[i].recipe = rule));
     change();
@@ -175,9 +210,43 @@ function weeklyPanel({
           term,
         );
         target.append(row);
-        return { count, pack, kind, term };
+        const selected = new Set(recipe.sets || []);
+        const sets = tag("details", "", "weekSets");
+        const summary = tag("summary", "");
+        const update = () => {
+          summary.textContent = selected.size
+            ? selected.size + " sets · " + [...selected].join(", ")
+            : "All study sets";
+        };
+        update();
+        sets.append(summary);
+        sets.ontoggle = () => {
+          if (!sets.open) return;
+          const options = db.sourceSets(pack.value);
+          sets.replaceChildren(summary);
+          for (const name of new Set([...selected, ...options])) {
+            const line = tag("label", ""), box = tag("input", "");
+            box.type = "checkbox";
+            box.checked = selected.has(name);
+            box.onchange = () => {
+              if (box.checked) selected.add(name);
+              else selected.delete(name);
+              update();
+            };
+            line.append(box, document.createTextNode(name + (options.includes(name) ? "" : " (missing)")));
+            sets.append(line);
+          }
+        };
+        pack.onchange = () => {
+          sets.open = false;
+          selected.clear();
+          update();
+        };
+        target.append(sets);
+        return { count, pack, kind, term, selected };
       });
       refresh();
+      quickSetup();
       panel.showModal();
     });
   $("weekDate").onchange = () =>
@@ -207,6 +276,8 @@ function weeklyPanel({
         return;
       if (!persist(config)) return;
       db.markHosted(n.id, n.venue, n.date);
+      quickSetup();
+      $("weekSetup").open = true;
       refresh();
       status();
     });
@@ -223,6 +294,11 @@ function weeklyPanel({
       );
       const next = Night.fromPreset(Night.preset(n));
       next.venue = config.v;
+      next.reserved = true;
+      if (n.venue === config.v && n.seriesWeek) {
+        next.seriesWeek = n.seriesWeek + 1;
+        next.title = n.title.replace(/\s*· Week \d+$/, "") + " · Week " + next.seriesWeek;
+      }
       next.date = day;
       next.rounds.forEach((r, i) => (r.recipe = config.rules[i]));
       next.rounds.forEach((r, i) => (r.questions = rows[i]));

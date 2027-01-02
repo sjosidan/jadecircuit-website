@@ -124,3 +124,39 @@ test("five ten-question rounds fit on two sides with five rows per column", () =
     assert.doesNotMatch(html, /Private|Hidden/);
   }
 });
+
+test("venue quick draw saves and reserves separate weeks across restarts", (t) => {
+  const { db, root, draft, rule } = setup(t);
+  const n = N.create("Local");
+  n.venue = "Local";
+  n.date = "2027-01-01";
+  n.reserved = true;
+  n.rounds[0].recipe = { ...rule, sets: ["Capitals"], count: 3 };
+  n.rounds[0].questions = db.generate(n.venue, [{ ...rule, count: 3 }], [draft.id])[0];
+  db.saveNight(n);
+  assert.deepEqual(db.sourceSets("places"), ["Capitals"]);
+  const second = store(root).nextWeek(" LOCAL ", "2027-01-08");
+  assert.equal(second.title, "Local · Week 2");
+  db.markHosted(second.id, n.venue, second.date);
+  const third = store(root).nextWeek("Local", "2027-01-15");
+  assert.equal(third.title, "Local · Week 3");
+  assert.deepEqual(third.rounds[0].recipe.sets, ["Capitals"]);
+  const picks = [n, second, third].flatMap(x => x.rounds[0].questions);
+  assert.equal(new Set(picks.map(c => c.a)).size, 9);
+  assert.equal(db.venueLog("Local").length, 3);
+  assert.throws(() => db.nextWeek("Local", "2027-01-22"), /1 of 3/);
+  assert.equal(db.nights().length, 3);
+  db.releaseNight(third.id);
+  assert.equal(db.series()[0].id, second.id);
+  assert.equal(db.nextWeek("Local", "2027-01-15").rounds[0].questions.length, 3);
+  assert.throws(() => db.generate("Other", [{ ...rule, sets: ["Unknown"] }], [draft.id]), /0 of 10/);
+});
+
+test("different cards cannot reuse a prompt, answer or reveal picture", (t) => {
+  const { db, draft, rule } = setup(t);
+  draft.cards[1].q = draft.cards[0].q;
+  draft.cards[2].a = draft.cards[3].a;
+  draft.cards[4].original = draft.cards[5].src = db.put("data:image/png;base64,AAAA");
+  db.save(draft);
+  assert.throws(() => db.generate("Pub", [rule], [draft.id]), /7 of 10/);
+});

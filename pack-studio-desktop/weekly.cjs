@@ -13,28 +13,40 @@ function keys(c) {
     answer = fold(c.a);
   const result = [digest(JSON.stringify([text, answer]))];
   if (c.packId && c.cid) result.push(digest(JSON.stringify([c.packId, c.cid])));
-  if (c.src) {
-    const image = c.src.startsWith("data:")
-      ? digest(c.src)
-      : c.src.split("/").pop().split(".")[0];
+  if (answer) result.push(digest("answer:" + answer));
+  if (text) result.push(digest("wording:" + text));
+  for (const src of [c.src, c.original]) {
+    if (!src) continue;
+    const image = src.startsWith("data:")
+      ? digest(src)
+      : src.split("/").pop().split(".")[0];
     result.push("image-" + image);
-  } else if (text.length > 18 && !c.listPrompt)
+  }
+  if (!c.src && text.length > 18 && !c.listPrompt)
     result.push(digest("prompt:" + text));
   if (c.sourceKeys) result.push(...c.sourceKeys);
   return [...new Set(result)];
 }
-function weekly({ read, write, indexed, selectQuestions, readNight }) {
+function weekly({ read, write, indexed, selectQuestions, readNight, reserved = () => [] }) {
   function records(venue) {
-    return read().filter((e) => venueKey(e.venue) === venueKey(venue));
+    const played = read().filter((e) => venueKey(e.venue) === venueKey(venue));
+    const ids = new Set(played.map(e => e.id));
+    for (const n of reserved()) {
+      if (ids.has(n.id) || venueKey(n.venue) !== venueKey(venue)) continue;
+      const cards = n.rounds.flatMap(r => r.questions);
+      played.push({ id: n.id, date: n.date || "", title: n.title, reserved: true,
+        count: cards.length, keys: cards.flatMap(keys) });
+    }
+    return played;
   }
   function venues() {
     return [
-      ...new Map(read().map((e) => [venueKey(e.venue), e.venue])).values(),
+      ...new Map([...read(), ...reserved()].map((e) => [venueKey(e.venue), e.venue])).values(),
     ];
   }
   function log(venue) {
     return records(venue)
-      .map(({ id, title, date, count }) => ({ id, title, date, count }))
+      .map(({ id, title, date, count, reserved }) => ({ id, title, date, count, reserved }))
       .sort((a, b) => b.date.localeCompare(a.date));
   }
   function used(venue, except) {
@@ -106,6 +118,7 @@ function weekly({ read, write, indexed, selectQuestions, readNight }) {
               row.kind === "list" ||
               !row.q?.trim() ||
               !row.a?.trim() ||
+              (rule.sets?.length && !row.groups.some(g => rule.sets.includes(g.set))) ||
               !terms.every((w) => row.text.includes(w))
             )
               continue;
@@ -136,12 +149,27 @@ function weekly({ read, write, indexed, selectQuestions, readNight }) {
       (a, b) => a.pool.length - a.rule.count - (b.pool.length - b.rule.count),
     );
     for (const { i, pool, rule } of pools) {
-      const draw = [];
-      while (pool.length && draw.length < rule.count) {
-        const j = randomInt(pool.length),
-          { row, id } = pool[j];
-        pool[j] = pool[pool.length - 1];
-        pool.pop();
+      // Give selected study sets equal turns, regardless of their library sizes.
+      const buckets = new Map(), draw = [];
+      for (const item of pool) {
+        const name = rule.sets?.length
+          ? item.row.groups.find(g => rule.sets.includes(g.set)).set
+          : "";
+        if (!buckets.has(name)) buckets.set(name, []);
+        buckets.get(name).push(item);
+      }
+      let turn = [];
+      while (buckets.size && draw.length < rule.count) {
+        if (!turn.length) turn = [...buckets.keys()];
+        const index = randomInt(turn.length), name = turn[index];
+        const bucket = buckets.get(name), j = randomInt(bucket.length);
+        const { row, id } = bucket[j];
+        bucket[j] = bucket[bucket.length - 1];
+        bucket.pop();
+        if (!bucket.length) {
+          buckets.delete(name);
+          turn.splice(index, 1);
+        }
         if (row.identity.some((k) => prior.has(k))) continue;
         const [q] = selectQuestions(id, row.key);
         try {
@@ -152,6 +180,7 @@ function weekly({ read, write, indexed, selectQuestions, readNight }) {
         } catch {
           continue;
         }
+        if (bucket.length) turn.splice(index, 1);
         row.identity.forEach((k) => prior.add(k));
         draw.push({ ...q, id: randomUUID(), sourceKeys: row.identity });
       }
@@ -169,4 +198,4 @@ function weekly({ read, write, indexed, selectQuestions, readNight }) {
   }
   return { venues, venueLog: log, markHosted, unhost, generate, repeats, used };
 }
-module.exports = { weekly, keys };
+module.exports = { weekly, keys, venueKey };

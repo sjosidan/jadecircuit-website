@@ -2,13 +2,19 @@
 
 ## Run a weekly paper quiz
 
+For a saved venue, choose **Quiz nights → Weekly quiz… → Saved venue → Generate next week**. Studio uses that venue’s latest setup even if another project is open. The host kit checkbox opens a single ZIP save dialog for the PowerPoint, team PDF and editable project. Turn it off to review the new draft before exporting.
+
+Studio reserves saved weekly drafts immediately. It checks card identity, normalized wording, answers and picture keys across all reserved and hosted nights at that venue. A different wording with a different answer and different pictures can still cover a similar fact. To discard a draft from the rotation, use **Set up or change the open quiz → Venue history → Release**. The project stays on disk.
+
+### First setup
+
 1. Start in **Quiz nights**. You can use a previous night, create a new one or import a **Weekly template** PowerPoint. Use a cover followed by one divider per round. Importing a deck of actual questions would treat each slide after the cover as a round.
-2. Open **Weekly quiz…**. Choose a venue or enter its name. For each round choose the question count, source pack, text or pictures, and optional search words. Leave the pack filter on **All active packs** to combine libraries. Keep different venues under distinct names.
+2. Open **Weekly quiz…**. Choose a venue or enter its name. Open **Set up or change the open quiz**. For each round choose the question count, source pack, text or pictures, optional search words and study sets. Select **Save setup** to remember the format. Leave the pack filter on **All active packs** to combine libraries. Keep different venues under distinct names.
 3. Set **New date** to the date you will play. It defaults to a week after **This night**. Choose **Create fresh night**. Studio saves a separate project. Round order, theme, instructions, scoring, breaks, backgrounds and question filters carry over. The original stays intact. If a round runs short, reduce the count or broaden its filter. Studio will never automatically fall back to played cards.
 4. Review the draws. Keywords search titles, prompts, answers, explanations and tags. For a more tightly themed round use a dedicated source pack. The draw uses individual text and picture cards. Add lists or hand-written questions yourself. Check connections, tie-breakers and other linked questions manually.
 5. Choose **Questions only** for a separate projector deck. Use **Team sheets…** for a PDF on A4 or US Letter with the team name on every page, score boxes and numbered writing lines. Use two columns to fit five ten-question rounds on one double-sided sheet (flip on the long edge) or start each on a new page for collection after each round. Long rounds continue with their original numbering. Print one set per team. The host kit includes the PDF as well as the HTML sheet and private key.
 6. After the event, open **Weekly quiz… → Mark as hosted**. Only record the questions actually used. Remove skipped ones from the night first. Under **Venue history**, Undo removes a mistaken entry. Generating, printing and exporting never mark a night as played.
-7. Next week, open the saved night, check the venue and date, then choose **Create fresh night** again. A template file is optional.
+7. Next week, select the saved venue and choose **Generate next week**. A template file is optional.
 
 **Venue history lives on this computer** in the drafts folder, in hosted.json. Back it up with the rest of the folder. A template does not transfer venue history. New installs have no record of older events until you open those nights and mark them hosted. Studio compares card identifiers, normalized question and answer wording, longer text prompts and picture references. A paraphrase with a new card ID or a re-encoded image can evade these checks. Manual additions can repeat a previous question. Review the warning before export.
 

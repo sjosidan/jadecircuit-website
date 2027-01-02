@@ -93,7 +93,7 @@ function createHost({ db, act, tag, choices, uid, find, guard, deliver }) {
         .nights()
         .map((x) => [
           x.id,
-          [x.title || "Untitled", x.venue, x.date].filter(Boolean).join(" · "),
+          [x.title || "Untitled", x.title?.startsWith(x.venue + " · ") ? "" : x.venue, x.date].filter(Boolean).join(" · "),
         ]),
       n.id,
     );
@@ -139,6 +139,8 @@ function createHost({ db, act, tag, choices, uid, find, guard, deliver }) {
       copy.title += " (copy)";
       copy.id = uid();
       copy.revision = 0;
+      copy.reserved = false;
+      delete copy.seriesWeek;
       copy.created = Date.now();
       install(copy, true);
     });
@@ -625,7 +627,7 @@ function createHost({ db, act, tag, choices, uid, find, guard, deliver }) {
           if (
             hits.length &&
             !confirm(
-              "Already played at " +
+              "Already used or reserved at " +
                 n.venue +
                 " — " +
                 hits.slice(0, 6).join(", ") +

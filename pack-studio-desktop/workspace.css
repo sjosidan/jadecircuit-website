@@ -53,6 +53,33 @@ header #locateCard {
   background: #edf5f1;
   border-radius: 10px;
 }
+#venueQuick label { margin: 0; min-width: 0; }
+#venueQuick select { width: 100%; }
+#venueQuick section { flex-wrap: wrap; }
+#venueQuick {
+  padding: 4px 16px 16px;
+  margin-bottom: 16px;
+  border: 1px solid #bdd9ce;
+  border-radius: 12px;
+}
+#weekPanel #quickKitLabel, #weekPanel .weekSets label {
+  display: flex;
+  align-items: center;
+}
+#weekPanel input[type=checkbox] { width: auto; }
+#weekPanel .weekSets {
+  padding: 4px 10px;
+  max-height: 180px;
+  overflow: auto;
+  font-size: 13px;
+  background: white;
+}
+#weekPanel .weekSets summary {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#weekPanel .weekSets label { margin: 6px 0; }
 #weekLog section {
   justify-content: space-between;
 }

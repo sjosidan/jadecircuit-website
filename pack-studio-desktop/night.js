@@ -197,6 +197,7 @@ const Night = (() => {
         count: Number.isInteger(r.recipe?.count) ? r.recipe.count : 10,
         pack: text(r.recipe?.pack),
         term: text(r.recipe?.term),
+        sets: Array.isArray(r.recipe?.sets) ? r.recipe.sets.filter(clean) : [],
         kind: text(r.recipe?.kind),
       },
       pause: !!r.pause,

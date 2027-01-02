@@ -336,8 +336,8 @@ function store(root) {
       .filter((n) => n.endsWith(".json") && idPattern.test(n.slice(0, -5)))
       .flatMap((n) => {
         try {
-          const { id, title, updated, venue, date } = readNight(n.slice(0, -5));
-          return [{ id, title, updated, venue, date }];
+          const { id, title, updated, venue, date, reserved, seriesWeek } = readNight(n.slice(0, -5));
+          return [{ id, title, updated, venue, date, reserved, seriesWeek }];
         } catch {
           return [];
         }
@@ -349,6 +349,7 @@ function store(root) {
     indexed,
     selectQuestions,
     readNight,
+    reserved: () => nights().filter(n => n.reserved).map(n => readNight(n.id)),
     read: () =>
       fs.existsSync(historyFile)
         ? JSON.parse(fs.readFileSync(historyFile, "utf8"))
@@ -356,8 +357,63 @@ function store(root) {
     write: (entries) => atomic(historyFile, JSON.stringify(entries)),
   });
   const venues = { used };
+  const { venueKey } = require("./weekly.cjs");
+  function series() {
+    const byVenue = new Map();
+    for (const night of nights()) {
+      const key = venueKey(night.venue);
+      if (!key || night.reserved === false) continue;
+      const last = byVenue.get(key);
+      if (!last || (night.date || "") > (last.date || "") ||
+          (night.date === last.date && (night.seriesWeek || 0) > (last.seriesWeek || 0)))
+        byVenue.set(key, night);
+    }
+    return [...byVenue.values()];
+  }
+  function nextWeek(venue, day) {
+    const last = series().find(x => venueKey(x.venue) === venueKey(venue));
+    if (!last) throw Error("Save a weekly setup for this venue first.");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || (last.date && day <= last.date))
+      throw Error("Choose a date after the latest night.");
+    const N = require("./night.js"), n = N.fromPreset(N.preset(loadNight(last.id)));
+    const ids = list().filter(p => !p.error && !p.archived && !p.previous).map(p => p.id);
+    const rules = n.rounds.map(r => ({ ...r.recipe, name: r.name, layout: r.layout }));
+    const rows = api.generate(last.venue, rules, ids);
+    n.rounds.forEach((r, i) => r.questions = rows[i]);
+    n.venue = last.venue;
+    n.date = day;
+    n.reserved = true;
+    n.seriesWeek = (last.seriesWeek || 1) + 1;
+    n.title = n.title.replace(/\s*· Week \d+$/, "") + " · Week " + n.seriesWeek;
+    N.validate(n);
+    n.updated = Date.now();
+    saveNight(n);
+    return n;
+  }
+  function releaseNight(id) {
+    const n = loadNight(id);
+    n.reserved = false;
+    saveNight(n);
+  }
+  function sourceSets(pack) {
+    const titles = new Set();
+    for (const p of list()) {
+      if (p.error || p.archived || p.previous || (pack && pack !== (p.packId || p.id))) continue;
+      for (const s of indexed(p.id).d.book?.sets || []) if (s.title) titles.add(s.title);
+    }
+    return [...titles].sort();
+  }
   return {
     ...api,
+    unhost(id, venue) {
+      const n = readNight(id);
+      if (n.reserved && venueKey(n.venue) === venueKey(venue)) releaseNight(id);
+      api.unhost(id, venue);
+    },
+    series,
+    nextWeek,
+    releaseNight,
+    sourceSets,
     block,
     save,
     load,

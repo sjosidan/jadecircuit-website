@@ -348,3 +348,41 @@ test("edit a mixed library, change columns and rows and reject impossible target
   assert.equal(l.entries[0].accept, "Ulvaeus");
   assert.deepEqual(l.tags, ["band", "seventies"]);
 });
+
+test("venue shortcut uses the selected venue even from an unrelated open night", (t) => {
+  const { boot, db } = setup(t);
+  const N = require("./night.js");
+  const cards = Array.from({ length: 20 }, (_, i) => ({
+    id: "q" + i, q: "Pick " + i, a: "Answer " + i,
+  }));
+  const id = require("node:crypto").randomUUID();
+  db.save({ id, title: "Mixed", cards, book: {
+    pack: { id: "mix" }, topic: { categoryId: "general" },
+    sets: [
+      { title: "Small", cardIds: ["q0"] },
+      { title: "Large", cardIds: cards.slice(1).map(c => c.id) },
+    ],
+  }});
+  for (const venue of ["A", "B"]) {
+    const n = N.create(venue);
+    n.venue = venue;
+    n.reserved = true;
+    n.date = "2027-01-01";
+    n.updated = venue === "B" ? 2 : 1;
+    n.rounds[0].questions = [cards[19]];
+    n.rounds[0].recipe = { pack: "mix", count: 2, sets: ["Small", "Large"] };
+    db.saveNight(n);
+  }
+  const ui = boot();
+  ui.click("nightLaunch");
+  ui.click("weekly");
+  ui.input("quickVenue", "A");
+  ui.el("quickKit").checked = false;
+  ui.click("quickGenerate");
+  assert.equal(ui.el("nhTitle").value, "A · Week 2");
+  const saved = db.loadNight(db.series().find(x => x.venue === "A").id);
+  assert.equal(saved.date, "2027-01-08");
+  assert.equal(saved.rounds[0].questions.length, 2);
+  assert.ok(saved.rounds[0].questions.some(c => c.cid === "q0"));
+  assert.equal(db.venueLog("B").length, 1);
+});
