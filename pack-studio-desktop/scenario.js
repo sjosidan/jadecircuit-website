@@ -232,6 +232,18 @@
     click("nhDone");
     click("export");
     await check("release");
+    click("save");
+    await wait(350);
+    if (!$("receipt").open || $("distribution").hidden) throw Error("Missing release options");
+    if ($("shareNetwork").value) {
+      await $("shareWifi").onclick();
+      if (!$("shareUrl").value) throw Error($("shareStatus").textContent);
+      await wait(300);
+      await check("wifi");
+      await check("transfer");
+      await $("shareStop").onclick();
+    }
+    click("dismissReceipt");
     const n = await check("fixture");
     if (n) {
       window.packDesktop.deliver(

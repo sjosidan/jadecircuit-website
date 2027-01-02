@@ -73,7 +73,24 @@ ipcMain.on("draft", (e, method, ...args) => {
   }
 });
 let win;
+const stage = require("./publish.cjs").publisher(app, ipcMain, null, () => win, require("node:url").pathToFileURL(page).href);
+data.writePack = (name, text, note) => {
+  if (typeof text === "string") fs.writeFileSync(file("sample.quizpack"), text);
+  else archive.exportFile(file("sample.quizpack"),text);
+  stage(file("sample.quizpack"), text, note);
+  return "sample.quizpack";
+};
 ipcMain.handle("check", async (e, name, width, height) => {
+  if (name === "transfer") {
+    const url = await win.webContents.executeJavaScript('document.getElementById("shareUrl").value');
+    const bytes = Buffer.from(await (await fetch(url)).arrayBuffer());
+    if (!bytes.equals(fs.readFileSync(file("sample.quizpack")))) throw Error("Transfer mismatch");
+    if (process.env.STUDIO_TRANSFER_CHECK) {
+      fs.writeFileSync(file("transfer-link.txt"),url);
+      await new Promise(resolve => setTimeout(resolve,10000));
+    }
+    return;
+  }
   if (name === "office")
     return process.env.STUDIO_OFFICE
       ? fs.readFileSync(process.env.STUDIO_OFFICE)

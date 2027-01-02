@@ -14,7 +14,7 @@ async function build() {
     path.join(studio, "demo.js"),
     'const example=[{q:"What is the capital of Japan?",a:"Tokyo",explanation:"The city was formerly called Edo.",tags:"Asia, capitals"},{q:"What is the capital of Sweden?",a:"Stockholm",tags:"Europe, capitals"}];',
   );
-  for (const dep of ["fflate", "yauzl", "pend"])
+  for (const dep of ["fflate", "yauzl", "pend", "qrcode-generator"])
     fs.cpSync(
       path.join("node_modules", dep),
       path.join(target, "node_modules", dep),
@@ -23,6 +23,7 @@ async function build() {
   for (const f of [
     "library.cjs",
     "main.cjs",
+    "publish.cjs",
     "preload.cjs",
     "storage.cjs",
     "desktop.js",

@@ -45,7 +45,12 @@ For a longer night, import [weekly-pub.json](examples/weekly-pub.json) from **Qu
 
 ## Release a study pack
 
-Save a named snapshot in **History** before major edits. In **Release pack**, check the title, next version, counts and changes since the previous release when available. Add a short change note. Save the file, then use **Show in folder** and **Copy message**. Attach the file yourself. Release creates a local file and leaves distribution to you.
+Save a named snapshot in **History** before major edits. In **Release pack**, check the title, next version, counts and changes since the previous release when available. Add a short change note. Save the file, then use **Show in folder** and **Copy message**. Saving is local. You can attach the file yourself or use the sharing options in the receipt.
+
+- **Wi-Fi** works without an account. Connect both devices to a trusted local network, select the network and phone edition, then start the transfer. Scan the QR with the phone camera, download the file and import it under Study packs. Anyone with the link on the network can download over unencrypted HTTP until you stop sharing, close the receipt or reach 15 minutes.
+- **GitHub** makes the pack public. Install GitHub CLI, run gh auth login on your computer and create a dedicated public repository with a README in your own account. Enter just its name. Check the account and destination in the confirmation. Studio publishes a versioned release and updates the catalogue. Keep older releases because other packs may still use their files. Publish a higher version to update a pack.
+- **Subscribe** from Study packs → Add library with the publisher’s owner/repository or HTTPS catalogue URL. Switch libraries to check available versions. Removing a subscription leaves downloaded packs installed. The phone needs no GitHub credentials.
+- **Huawei** gets a separate drill edition when the archive fits the importer. It combines sets under one topic and omits lists. Keep the full file for Android and iOS.
 
 The same pack ID and higher version identify an update. A duplicate or selection creates a new pack. Restoring a snapshot keeps the latest version number so the next release moves forward. A release includes the answers and embedded pictures, including reveal images. Review the contents of a personal library before sharing any part of it.
 

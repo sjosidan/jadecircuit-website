@@ -1,3 +1,13 @@
+#receipt { max-height: 92vh; overflow: auto; }
+#distribution { margin: 16px 0; border-top: 1px solid #cadbd6; }
+#distribution summary { cursor: pointer; font-weight: 600; margin: 16px 0; }
+#distribution p { font-size: 14px; line-height: 1.45; }
+#distribution section { flex-wrap: wrap; gap: 8px; }
+#distribution input, #distribution select { min-width: 0; flex: 1; }
+#shareCode { width: 188px; display: block; margin: auto; image-rendering: pixelated; }
+#shareResult { text-align: center; }
+#distribution [hidden] { display: none; }
+#shareUrl { width: 68%; }
 /* Keep the pack and night workspaces independent at laptop widths. */
 header button,
 .top button {

@@ -292,7 +292,87 @@
       alert("Select and copy the message instead.");
     }
   };
+  const distribution = tag("div", "");
+  distribution.id = "distribution";
+  $("receipt").querySelector("section").before(distribution);
+  distribution.innerHTML = `
+    <h3>Send to phone</h3>
+    <p>Use a trusted Wi-Fi network. Anyone with the link on this network can download this file for 15 minutes.</p>
+    <label id="shareEdition">Phone edition<select id="sharePlatform"><option value="wifi">Android / iPhone · full pack</option><option value="harmony">Huawei · drill cards only</option></select></label>
+    <section><select aria-label="Network" id="shareNetwork"></select><button id="shareWifi">Start Wi-Fi transfer</button><button hidden id="shareStop">Stop</button></section>
+    <details><summary>Publish to GitHub Releases</summary>
+    <p>Use GitHub CLI on this computer. Run <code>gh auth login</code> and create a dedicated public repository with a README under your personal account. Publishing shares all included media.</p>
+    <section><input id="shareRepo" aria-label="Your repository name" placeholder="Repository name only"><button id="shareGithub">Review release…</button></section></details>
+    <p role="status" id="shareStatus"></p>
+    <div id="shareResult" hidden><img alt="Scan to open link" id="shareCode"><input readonly aria-label="Share link" id="shareUrl"><button id="shareCopy">Copy link</button></div>`;
+  let expiry;
+  function clearLink() {
+    clearTimeout(expiry);
+    $("shareResult").hidden = true;
+    $("shareStop").hidden = true;
+    $("shareStatus").textContent = "";
+  }
+  async function stopShare() {
+    clearLink();
+    await db.distribute("stop");
+  }
+  $("shareStop").onclick = stopShare;
+  $("receipt").oncancel = e => { if ($("dismissReceipt").disabled) e.preventDefault(); };
+  $("receipt").onclose = () => {
+    if (!distribution.hidden && db.distribute && !$("shareStop").hidden) stopShare().catch(() => {});
+  };
+  $("shareCopy").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($("shareUrl").value);
+      $("shareCopy").textContent = "Copied";
+    } catch { $("shareUrl").select(); }
+  };
+  async function sendPack(wifi) {
+    $("shareWifi").disabled = $("shareGithub").disabled = $("dismissReceipt").disabled = true;
+    try {
+      await stopShare();
+      $("shareStatus").textContent = wifi ? "Starting transfer…" : "Checking your GitHub account…";
+      const result = await db.distribute(wifi ? $("sharePlatform").value : "github",
+        wifi ? $("shareNetwork").value : $("shareRepo").value.trim());
+      if (!result) { clearLink(); return; }
+      if (!$("receipt").open) { await stopShare(); return; }
+      if (wifi) {
+        $("shareStop").hidden = false;
+        expiry = setTimeout(() => { clearLink(); $("shareStatus").textContent = "Transfer expired."; }, result.expires - Date.now());
+      } else localStorage.setItem("releaseRepo", $("shareRepo").value.trim());
+      $("shareStatus").textContent = wifi
+        ? "Scan with your phone camera, download, then choose Study packs → Import. Keep this window open."
+        : "Published. In Study packs → Add library, enter " + result.slug + " or paste the link below.";
+      $("shareCode").src = result.qr;
+      $("shareUrl").value = result.url;
+      $("shareCopy").textContent = "Copy link";
+      $("shareResult").hidden = false;
+      $("shareResult").scrollIntoView({block:"nearest"});
+    } catch (e) { $("shareStatus").textContent = e.message; }
+    finally {
+      $("shareWifi").disabled = !$("shareNetwork").value;
+      $("shareGithub").disabled = $("dismissReceipt").disabled = false;
+    }
+  }
+  $("shareWifi").onclick = () => sendPack(true);
+  $("shareGithub").onclick = () => sendPack(false);
   function receipt(filename, message) {
+    distribution.hidden = !db.distribute || !filename.toLowerCase().endsWith(".quizpack");
+    if (!distribution.hidden) {
+      clearLink();
+      $("shareRepo").value = localStorage.getItem("releaseRepo") || "";
+      $("shareWifi").disabled = $("shareGithub").disabled = true;
+      db.distribute("addresses").then(({rows,archive,harmony}) => {
+        $("shareGithub").disabled = false;
+        $("sharePlatform").value = "wifi";
+        $("shareEdition").hidden = !archive;
+        $("sharePlatform").options[1].disabled = !harmony;
+        $("sharePlatform").options[1].textContent = harmony ? "Huawei · drill cards only" : "Huawei · unavailable for this archive";
+        $("shareNetwork").replaceChildren(...rows.map(x => new Option(x.name + " · " + x.address, x.address)));
+        $("shareWifi").disabled = !rows.length;
+        if (!rows.length) $("shareStatus").textContent = "Connect to a private network to share via Wi-Fi.";
+      }).catch(e => $("shareStatus").textContent = e.message);
+    }
     $("savedName").textContent = filename;
     $("shareInfo").textContent = message;
     $("shareInfo").hidden = $("copyMessage").hidden = !message;
@@ -1243,6 +1323,7 @@
       const filename = db.writePack(
         $("title").value + " v" + (book.pack.version + 1),
         book.library ? doc : JSON.stringify(doc),
+        $("releaseNote").value.trim(),
       );
       if (!filename) return;
       book.pack.version++;

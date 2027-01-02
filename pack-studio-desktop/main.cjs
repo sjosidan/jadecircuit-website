@@ -159,7 +159,8 @@ else {
       lastExport = dest;
       return path.basename(dest);
     };
-    drafts.writePack = (name, text) => {
+    const stage = require("./publish.cjs").publisher(app, ipcMain, dialog, () => win, home);
+    drafts.writePack = (name, text, note) => {
       if (
         typeof text === "string" &&
         Buffer.byteLength(text) > 500 * 1024 * 1024
@@ -178,6 +179,7 @@ else {
         throw Error("Select a .quizpack file.");
       if (typeof text === "string") store.atomic(dest, text);
       else lib.exportFile(dest, text);
+      stage(dest, text, note);
       lastExport = dest;
       return path.basename(dest);
     };

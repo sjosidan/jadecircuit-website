@@ -11,6 +11,7 @@ for (const event of ["drop", "change"])
     true,
   );
 const drafts = {
+  distribute: (action, value) => ipcRenderer.invoke("pack-distribution", action, value),
   printSheet: (model) => ipcRenderer.invoke("sheet-pdf", model),
   readLibrary: () => ipcRenderer.invoke("read-library", selected),
 };
