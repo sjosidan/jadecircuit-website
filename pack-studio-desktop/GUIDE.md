@@ -39,7 +39,10 @@ For a longer night, import [weekly-pub.json](examples/weekly-pub.json) from **Qu
 
 - **New pack** starts a study pack. Choose study cards or a list. For example, choose Geography as the category, European capitals as the topic, Cities as the subcategory and Northern Europe as a set. A pack can contain multiple topics and sets together with lists.
 - **Lists** edits the list title, prompt, subject, tags, columns and answer column. Paste rows from Excel. For a country and capital list, select Capital as the answer column. Put alternative spellings on the same row, separated by `|`. Set the goal to all entries or a smaller number.
-- **Table** lets you scan a set, fix wording, find possible duplicates and change tags in bulk. Check the selection count before applying a tag. Use the card editor for pictures and detailed fields.
+- **Explorer** groups the current pack by category, topic and subcategory. Find a set on the left, then search inside it with Ctrl+F or Command+F. Drag the pane dividers to resize. Double-click a divider to reset it. Use **Wrap** for longer questions or toggle **Editor** to expand the grid.
+- Double-click a question or answer to edit it, or navigate with the arrow keys and press F2. Enter moves down, Tab moves across and Escape cancels a cell edit. Select a column heading to sort the view. Select **#** to restore set order.
+- The right panel edits both sides. Select **Add picture** or **Replace**, drop an image on a side, or paste an image in that side’s text field. Click a thumbnail to enlarge it. Without a separate back picture, the answer uses the front image.
+- **Bulk edit** lets you fix wording, find possible duplicates and change tags in bulk. Check the selection count before applying a tag.
 - **Search** starts with the current pack. Choose **All active packs** for a wider search. Enter words in any order, then filter by content type, category, topic, subcategory or set. Use ↓ to enter the results, ↑ and ↓ to move, and Enter to open or select. Accents and apostrophes are optional.
 - **Select for a new pack** collects cards and lists across searches. Review the selection and name it. Studio creates an independent draft with new IDs. Open the original draft when you want an update to the original pack.
 

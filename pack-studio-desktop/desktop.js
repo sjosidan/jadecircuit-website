@@ -85,7 +85,7 @@
     const audio = $("sound"),
       c = current(),
       ref = reveal ? c.extra?.audioReveal : c.extra?.audio;
-    const data = book.assets[ref];
+    const data = book.assets?.[ref];
     audio.hidden = !data;
     if (!data) {
       audio.removeAttribute("src");
@@ -392,7 +392,7 @@
   }
   $("finish").querySelector("h2").textContent = "Release a study pack";
   $("finish").querySelector("p:last-of-type").textContent =
-    "Save a local file to send to friends. No upload. Pictures, answers and original unmasked images are included.";
+    "Save a local file to send to friends. No upload. Pictures, answers and back pictures are included.";
   after("summary", '<div id="releaseChanges"></div>');
   before(
     "save",
@@ -689,7 +689,7 @@
         return r;
       });
       const assets = Object.fromEntries(
-        Object.entries(book.assets).map(([k, v]) => [k, store(v)]),
+        Object.entries(book.assets || {}).map(([k, v]) => [k, store(v)]),
       );
       let keys;
       if (book.library) {
@@ -1064,31 +1064,14 @@
       schedule();
       $("roundEdit").close();
     });
-  function filter() {
-    const q = $("find").value.trim().toLowerCase(),
-      f = $("filter").value;
-    [...$("list").children].forEach((b, j) => {
-      const c = cards[j];
-      b.hidden =
-        ![c.q, c.a, c.hint, c.aliases, c.tags, c.explanation]
-          .join(" ")
-          .toLowerCase()
-          .includes(q) ||
-        (f === "missing" && !!valid(c) && !c.photoMissing) ||
-        (f === "photo" && !c.src) ||
-        (f === "plain" && !!c.src);
-      b.title = c.q;
-    });
-    $("up").disabled = i === 0;
-    $("down").disabled = i === cards.length - 1;
-  }
-  $("find").oninput = $("filter").onchange = filter;
-  $("find").onkeydown = (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      $("list").querySelector("button:not([hidden])")?.click();
-    }
-  };
+  const explorer = cardExplorer({
+    tag, act, guard, book: () => book, set, category,
+    choose(j) {
+      sync();
+      focusRound(j);
+      schedule();
+    },
+  });
   $("q").placeholder = "Question, clue or term";
   $("add").title = "Add a card · Ctrl or Command + Enter";
   $("add").setAttribute("aria-label", "Add a study card");
@@ -1127,7 +1110,6 @@
     render();
     $("q").select();
   };
-  window.addEventListener("editorrender", filter);
   window.addEventListener("draftchange", schedule);
   window.addEventListener("beforedraftreset", (e) => {
     if (!save()) e.preventDefault();
@@ -1294,7 +1276,7 @@
       $("finish").querySelector("p:last-of-type").textContent =
         "Saves one local file. You decide where to send it. Includes answers" +
         (photos ? ", " + photos + " picture cards" : "") +
-        (originals ? " and " + originals + " original unmasked pictures" : "") +
+        (originals ? " and " + originals + " back pictures" : "") +
         ".";
       $("save").textContent = "Save v" + (book.pack.version + 1) + " .quizpack";
       $("releaseNote").value = book.pendingNote || "";
@@ -1352,7 +1334,7 @@
     } else if (!document.querySelector("dialog[open]")) $(key).click();
   });
   organize();
-  filter();
+  explorer.refresh();
   guard(() => {
     const latest = db
       .list()

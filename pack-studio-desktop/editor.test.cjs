@@ -58,6 +58,7 @@ function setup(t) {
       "finder.js",
       "host.js",
       "grid-editor.js",
+      "explorer.js",
       "desktop.js",
     ])
       run(fs.readFileSync(f, "utf8"));
@@ -76,6 +77,70 @@ function setup(t) {
   }
   return { boot, archive, db, output };
 }
+test("Explorer edits the selected card in sorted and filtered views and preserves both pictures", async (t) => {
+  const { boot, output, archive } = setup(t);
+  const { click, input, run, el, w } = boot();
+  click("libraryNew");
+  input("packName", "Explorer test");
+  input("newTopicName", "Capitals");
+  click("make");
+  await run('parse("Front,Back\\nSweden,Stockholm\\nNorway,Oslo")');
+  const send = (target, key) =>
+    target.dispatchEvent(
+      new w.KeyboardEvent("keydown", { key, bubbles: true }),
+    );
+  const view = el("viewport");
+  el("columnNames").children[3].click();
+  assert.equal(el("a").value, "Oslo");
+  send(view, "ArrowRight");
+  send(view, "F2");
+  const edit = el("rows").querySelector("textarea");
+  edit.value = "Edited";
+  edit.dispatchEvent(new w.Event("input"));
+  assert.equal(el("a").value, "Edited");
+  send(edit, "Escape");
+  assert.equal(el("a").value, "Oslo");
+  input("find", "Stockholm");
+  assert.equal(el("q").value, "Sweden");
+  send(view, "F2");
+  const answer = el("rows").querySelector("textarea");
+  answer.value = "Stockholm city";
+  answer.dispatchEvent(new w.Event("input"));
+  send(answer, "Enter");
+  input("find", "");
+  input("find", "Sweden");
+  assert.equal(el("a").value, "Stockholm city");
+  run('pictureData=async f=>"data:image/jpeg;base64,"+f.name');
+  el("fileSide").click = () => {};
+  const put = async (id, name) => {
+    click(id);
+    Object.defineProperty(el("fileSide"), "files", {
+      value: [{ name, type: "image/jpeg" }],
+      configurable: true,
+    });
+    await el("fileSide").onchange();
+  };
+  await put("replace", "YWJj");
+  await put("backPick", "ZGVm");
+  click("remove");
+  assert.equal(run("current().original"), "data:image/jpeg;base64,ZGVm");
+  click("flip");
+  assert.equal(el("thumb").hidden, false);
+  await put("replace", "Z2hp");
+  click("saveDraft");
+  const b = boot();
+  assert.equal(b.run("current().original"), "data:image/jpeg;base64,ZGVm");
+  assert.equal(b.run("current().src"), "data:image/jpeg;base64,Z2hp");
+  b.click("export");
+  b.click("save");
+  const doc = await archive.ingest(output);
+  assert.equal(doc.cards[0].a, "Stockholm city");
+  assert.equal(archive.picture(doc.cards[0].original).data.toString(), "def");
+  assert.equal(archive.picture(doc.cards[0].src).data.toString(), "ghi");
+  b.click("backClear");
+  assert.equal(b.run("current().original"), undefined);
+  assert.ok(b.run("current().src"));
+});
 test("night examples create a playable quiz and reusable weekly preset", async (t) => {
   const { run, w } = setup(t).boot();
   w.sample = fs.readFileSync("examples/first-night.csv", "utf8");
@@ -353,16 +418,24 @@ test("venue shortcut uses the selected venue even from an unrelated open night",
   const { boot, db } = setup(t);
   const N = require("./night.js");
   const cards = Array.from({ length: 20 }, (_, i) => ({
-    id: "q" + i, q: "Pick " + i, a: "Answer " + i,
+    id: "q" + i,
+    q: "Pick " + i,
+    a: "Answer " + i,
   }));
   const id = require("node:crypto").randomUUID();
-  db.save({ id, title: "Mixed", cards, book: {
-    pack: { id: "mix" }, topic: { categoryId: "general" },
-    sets: [
-      { title: "Small", cardIds: ["q0"] },
-      { title: "Large", cardIds: cards.slice(1).map(c => c.id) },
-    ],
-  }});
+  db.save({
+    id,
+    title: "Mixed",
+    cards,
+    book: {
+      pack: { id: "mix" },
+      topic: { categoryId: "general" },
+      sets: [
+        { title: "Small", cardIds: ["q0"] },
+        { title: "Large", cardIds: cards.slice(1).map((c) => c.id) },
+      ],
+    },
+  });
   for (const venue of ["A", "B"]) {
     const n = N.create(venue);
     n.venue = venue;
@@ -380,9 +453,9 @@ test("venue shortcut uses the selected venue even from an unrelated open night",
   ui.el("quickKit").checked = false;
   ui.click("quickGenerate");
   assert.equal(ui.el("nhTitle").value, "A · Week 2");
-  const saved = db.loadNight(db.series().find(x => x.venue === "A").id);
+  const saved = db.loadNight(db.series().find((x) => x.venue === "A").id);
   assert.equal(saved.date, "2027-01-08");
   assert.equal(saved.rounds[0].questions.length, 2);
-  assert.ok(saved.rounds[0].questions.some(c => c.cid === "q0"));
+  assert.ok(saved.rounds[0].questions.some((c) => c.cid === "q0"));
   assert.equal(db.venueLog("B").length, 1);
 });

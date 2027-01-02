@@ -40,6 +40,8 @@ async function build() {
     "finder.js",
     "workspace.css",
     "grid-editor.js",
+    "explorer.js",
+    "explorer.css",
     "desktop.css",
     "book.js",
     "categories.js",
@@ -76,7 +78,7 @@ async function build() {
       .replace("City skylines", "World capitals")
       .replace(
         "</html>",
-        '<link rel="stylesheet" href="../desktop.css"><script src="../categories.js"></script><script src="../book.js"></script><script src="../lists.js"></script><link rel="stylesheet" href="../workspace.css"><script src="../pptxgen.bundle.js"></script><script src="../paper.js"></script><script src="../weekly-ui.js"></script><script src="../night.js"></script><script src="../power-template.js"></script><script src="../projector.js"></script><script src="../finder.js"></script><script src="../host.js"></script><script src="../grid-editor.js"></script><script src="../desktop.js"></script></html>',
+        '<link rel="stylesheet" href="../desktop.css"><script src="../categories.js"></script><script src="../book.js"></script><script src="../lists.js"></script><link rel="stylesheet" href="../workspace.css"><script src="../pptxgen.bundle.js"></script><script src="../paper.js"></script><script src="../weekly-ui.js"></script><script src="../night.js"></script><script src="../power-template.js"></script><script src="../projector.js"></script><script src="../finder.js"></script><script src="../host.js"></script><script src="../grid-editor.js"></script><link rel="stylesheet" href="../explorer.css"><script src="../explorer.js"></script><script src="../desktop.js"></script></html>',
       ),
   );
   const { name, productName, version, main } = meta;

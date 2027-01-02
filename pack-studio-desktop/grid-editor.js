@@ -78,8 +78,8 @@ function gridEditor({
       if (
         (filter === "duplicate" && !dupes.has(key(c))) ||
         (filter === "missing" && valid(c) && !c.photoMissing) ||
-        (filter === "photo" && !c.src) ||
-        (filter === "plain" && c.src)
+        (filter === "photo" && !c.src && !c.original) ||
+        (filter === "plain" && (c.src || c.original))
       )
         continue;
       results.push(j);

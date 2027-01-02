@@ -39,6 +39,7 @@ fs.writeFileSync(
     .replace("</html>", '<script src="../scenario.js"></script></html>'),
 );
 fs.copyFileSync("scenario.js", file("scenario.js"));
+ipcMain.handle("read-library",()=>archive.ingest(fixture));
 ipcMain.handle("sheet-pdf", (_, model) => require("./print.cjs")(model));
 data.deliver = (name, ext, body) => {
   const filename =

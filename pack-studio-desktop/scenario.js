@@ -21,6 +21,22 @@
       "Question,Answer\nWhat is the capital of Sweden?,Stockholm\nWhat is the capital of Finland?,Helsinki\nWhat is the capital of Norway?,Oslo",
     );
     click("saveDraft");
+    const imageBlob = await (await fetch("../icon.png")).blob();
+    $("fileSide").click = () => {};
+    for (const key of ["replace", "backPick"]) {
+      click(key);
+      const dt = new DataTransfer();
+      dt.items.add(new File([imageBlob], "picture.png", { type: "image/png" }));
+      $("fileSide").files = dt.files;
+      await $("fileSide").onchange();
+    }
+    click("remove");
+    if (!current().original || current().src)
+      throw Error("Editing the front changed the back");
+    click("backImage");
+    if (!$("pictureZoom").open) throw Error("Back picture did not open");
+    click("closeZoom");
+    click("backClear");
     await check("library");
     await check("small", 960, 680);
     click("tableView");
@@ -234,7 +250,8 @@
     await check("release");
     click("save");
     await wait(350);
-    if (!$("receipt").open || $("distribution").hidden) throw Error("Missing release options");
+    if (!$("receipt").open || $("distribution").hidden)
+      throw Error("Missing release options");
     if ($("shareNetwork").value) {
       await $("shareWifi").onclick();
       if (!$("shareUrl").value) throw Error($("shareStatus").textContent);
@@ -246,6 +263,24 @@
     click("dismissReceipt");
     const n = await check("fixture");
     if (n) {
+      await window.openStudyFile(new File(["PK"], "general.quizpack"));
+      if ($("tree").querySelectorAll("button").length !== 151)
+        throw Error("Set tree incomplete");
+      await check("general-editor", 1440, 900);
+      const sets = [...$("tree").querySelectorAll("button")];
+      const biggest = sets.sort(
+        (a, b) =>
+          Number(b.lastChild.textContent) - Number(a.lastChild.textContent),
+      )[0];
+      biggest.click();
+      if ($("rows").children.length > 45) throw Error("Too many mounted rows");
+      $("viewport").dispatchEvent(new KeyboardEvent("keydown", { key: "End" }));
+      if (i !== cards.length - 1) throw Error("Last card navigation failed");
+      click("wrapRows");
+      await wait(350);
+      await check("general-end");
+      click("showDetails");
+      await check("general-wide", 960, 680);
       window.packDesktop.deliver(
         "General regression",
         "pptx",

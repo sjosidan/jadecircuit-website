@@ -54,8 +54,9 @@ function preview() {
       : "";
   $("flip").textContent = reveal ? "Hide answer" : "Reveal answer";
   $("count").textContent = i + 1 + " / " + cards.length;
-  $("thumb").hidden = !c.src;
-  if (c.src) $("thumb").src = reveal && c.original ? c.original : c.src;
+  const picture = reveal && c.original ? c.original : c.src;
+  $("thumb").hidden = !picture;
+  if (picture) $("thumb").src = picture;
   window.dispatchEvent(new Event("studyPreview"));
   showChoices($("thumb").parentElement);
   if ($("player").open) {
@@ -109,6 +110,12 @@ function render() {
   $("next").disabled = i === cards.length - 1;
   $("continue").textContent =
     i === cards.length - 1 ? "Study set →" : "Next card →";
+  if (!window.packDesktop) renderList();
+  preview();
+  check();
+  window.dispatchEvent(new Event("editorrender"));
+}
+function renderList() {
   const existing = $("list").children;
   const reuse =
     existing.length === cards.length &&
@@ -153,9 +160,6 @@ function render() {
   $("list").scrollTop = node.offsetTop - $("list").children[0].offsetTop - 150;
   $("list").scrollLeft =
     node.offsetLeft - $("list").children[0].offsetLeft - 40;
-  preview();
-  check();
-  window.dispatchEvent(new Event("editorrender"));
 }
 for (const k of ["q", "a", "hint", "aliases", "explanation", "tags"])
   $(k).oninput = () => {
@@ -163,8 +167,9 @@ for (const k of ["q", "a", "hint", "aliases", "explanation", "tags"])
     reveal = false;
     picked = null;
     change();
-    $("list").children[i].lastChild.textContent =
-      (current().photoMissing ? "⚠ " : "") + (current().a || "Add answer");
+    if (!window.packDesktop)
+      $("list").children[i].lastChild.textContent =
+        (current().photoMissing ? "⚠ " : "") + (current().a || "Add answer");
     preview();
     check();
   };
@@ -228,7 +233,7 @@ function append(items) {
     !demo &&
     cards.length === 1 &&
     !current().a &&
-    !current().src &&
+    !current().src && !current().original &&
     (!current().q || current().q === blank().q)
   ) {
     cards = items;
